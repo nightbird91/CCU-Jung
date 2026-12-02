@@ -973,7 +973,7 @@
       '<div class="settings-row"><span>우리 대학 심사대상 기간 · ' + OUR.year + ' ' + ourKindName() + '</span><b>' + ourPeriod(true) + '</b></div>';
     var $full = document.getElementById('fullOpen');
     $full.hidden = !HB.fullPdf;
-    if (HB.fullPdf) { $full.href = ROOT + HB.docs + HB.fullPdf; $full.setAttribute('download', 'accreditation-handbook-' + HB.id + '.pdf'); document.getElementById('fullInfo').textContent = 'PDF 다운로드' + (HB.fullPages ? ' · ' + HB.fullPages + '쪽' : ''); }
+    if (HB.fullPdf) { $full.href = ROOT + HB.docs + HB.fullPdf; $full.setAttribute('download', 'accreditation-handbook-' + HB.id + '.pdf'); }
     var ks = document.getElementById('ourKind'), ys = document.getElementById('ourYear'), opts = '';
     for (var yy = 2026; yy <= 2040; yy++) opts += '<option value="' + yy + '"' + (yy === OUR.year ? ' selected' : '') + '>' + yy + '년</option>';
     ys.innerHTML = opts; ks.value = OUR.kind;

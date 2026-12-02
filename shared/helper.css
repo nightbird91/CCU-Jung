@@ -94,3 +94,11 @@ body.helper-open .helper-fab { display: none; }
 .helper-form button svg { width: 20px; height: 20px; }
 .helper-panel.is-ai .helper-form input { background: var(--surface-2); }
 .helper-code + p { margin-top: var(--sp-3); }
+
+/* 설정창 '편람 도우미' 켜기/끄기 (화면 바탕과 같은 모양) */
+.settings-helper .helper-set { margin-top: var(--sp-2); }
+.settings-helper .helper-set > span { display: flex; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.settings-helper .helper-set > span small { font-size: var(--fs-xs); font-weight: 400; color: var(--text-3); }
+.theme-seg.seg-2 { grid-template-columns: repeat(2, 1fr); }
+.theme-seg.seg-2 button { min-height: 36px; }
+.settings-helper .helper-set-note { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); color: var(--text-3); }

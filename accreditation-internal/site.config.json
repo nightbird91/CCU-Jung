@@ -16,7 +16,7 @@
   },
   "aiChat": {
     "_설명": "endpoint 에는 Cloudflare Worker 주소를 적습니다(설치 방법: ../shared/ai-worker/README.md). 비어 있으면 AI 답변은 '준비 중'으로 표시됩니다.",
-    "endpoint": "",
+    "endpoint": "https://ccu-handbook-ai.byjung91.workers.dev",
     "accessCode": true
   }
 }
