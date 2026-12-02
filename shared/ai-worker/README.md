@@ -1,0 +1,88 @@
+# 내부용 편람 'AI 답변' 설치 안내 (Cloudflare Worker)
+
+내부용 편람(accreditation-internal/)의 편람 도우미에서 **AI 답변**을 쓰려면, Claude API를 대신 불러 주는 작은 중계 서버가 하나 필요합니다.
+GitHub Pages는 정적 사이트라 API 키를 숨길 곳이 없기 때문입니다. 이 폴더의 `worker.js`가 그 서버이고, Cloudflare Workers(무료 요금제로 충분)에 올립니다.
+
+- **API 키는 GitHub 저장소에 절대 올리지 않습니다.** Cloudflare 대시보드의 '비밀(Secret)'에만 넣습니다.
+- 사이트는 질문과 함께 **편람에서 찾은 대목만** 보냅니다. AI는 그 대목 범위 안에서만 답하고 [번호]로 출처를 답니다.
+- 설치 전에는 내부용에서 AI 답변을 고르면 "아직 연결되지 않았습니다"라고 나오고, 검색형은 그대로 쓸 수 있습니다.
+
+소요 시간: 약 20분. 아래 1~5단계는 관리자가 직접 해야 합니다(계정·결제·키는 본인 확인이 필요해 대신할 수 없습니다).
+
+---
+
+## 1. Anthropic API 키 만들기
+
+1. https://console.anthropic.com 에 가입하고 로그인합니다(학교 업무용 이메일 권장).
+2. **Billing(결제)** 에서 결제 수단을 등록하고 크레딧을 충전합니다. 시범 운영은 소액(예: 10달러)으로 충분합니다.
+3. **Limits(한도)** 에서 **월 사용 한도(spend limit)** 를 정해 둡니다(예: 월 20달러). 한도를 넘으면 AI 답변만 멈추고 사이트는 그대로 작동합니다.
+4. **API Keys** 에서 **Create Key** 를 눌러 키를 만듭니다. 이름은 `ccu-handbook-worker` 처럼 알아보기 쉽게 짓습니다.
+5. 화면에 한 번만 보이는 키(`sk-ant-`로 시작)를 복사해 둡니다. **메신저·메일·문서에 붙여 넣지 말고** 바로 2단계에서 씁니다.
+
+## 2. Cloudflare Worker 만들기
+
+1. https://dash.cloudflare.com 에 가입하고 로그인합니다(무료).
+2. 왼쪽 메뉴 **Workers & Pages** → **Create** → **Create Worker**(Hello World 견본)를 고릅니다.
+3. 이름을 `ccu-handbook-ai` 로 정하고 **Deploy** 를 누릅니다.
+4. **Edit code** 를 눌러 편집기를 열고, 들어 있는 견본 코드를 모두 지운 뒤 이 폴더의 `worker.js` 내용을 통째로 붙여 넣습니다.
+   (GitHub에서 열 때: https://github.com/nightbird91/CCU-Jung/blob/main/shared/ai-worker/worker.js → 오른쪽 위 복사 버튼)
+5. **Deploy** 를 누릅니다. 위쪽에 보이는 주소(예: `https://ccu-handbook-ai.<계정이름>.workers.dev`)를 복사해 둡니다.
+
+## 3. 비밀 값 넣기
+
+Worker 화면 → **Settings** → **Variables and Secrets** → **Add** 에서 아래를 넣고 **Deploy** 합니다.
+
+| 이름 | 종류 | 값 |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | **Secret** | 1단계에서 복사한 키 |
+| `ACCESS_CODE` | **Secret** | 담당자에게 알려 줄 AI 이용 코드(예: 영문·숫자 8자 이상). 사이트에서 처음 한 번 넣으면 그 기기에 저장됩니다. |
+| `ALLOWED_ORIGINS` | Text(선택) | 기본값 `https://nightbird91.github.io`. 다른 주소에서도 쓰려면 쉼표로 덧붙입니다. |
+| `MODEL` | Text(선택) | 기본값 `claude-opus-5-5`. 비용을 더 줄이려면 `claude-sonnet-5-5` 또는 `claude-haiku-5-5`. |
+| `EFFORT` | Text(선택) | 기본값 `low`. 답이 부족하면 `medium`. |
+
+## 4. 사이트에 주소 연결하기
+
+`accreditation-internal/site.config.json` 의 `aiChat.endpoint` 에 2단계 주소를 넣습니다.
+
+```json
+"aiChat": {
+  "endpoint": "https://ccu-handbook-ai.<계정이름>.workers.dev",
+  "accessCode": true
+}
+```
+
+이 주소는 비밀이 아니므로 공개 저장소에 올려도 됩니다(코드·허용 사이트 확인으로 막혀 있음). 주소를 스레드에 알려 주시면 Claude가 넣어 GitHub에 반영합니다.
+
+## 5. 확인하기
+
+1. 내부용 편람 https://nightbird91.github.io/CCU-Jung/accreditation-internal/ 을 엽니다.
+2. 오른쪽 아래 **편람 도우미** → 위쪽 **AI 답변** → AI 이용 코드 입력 → 질문(예: "전임교원 확보율 기준은?").
+3. 답 아래에 근거 대목과 출처, "편람 원문이 우선합니다" 안내가 함께 나오면 완료입니다.
+4. Anthropic Console 의 **Usage** 에서 사용량과 비용을 확인할 수 있습니다.
+
+---
+
+## 비용 감(2026년 12월 기준 요금)
+
+- 기본 모델 `claude-opus-5-5`: 입력 100만 토큰당 4달러, 출력 100만 토큰당 20달러.
+- 질문 1건에 근거 대목 약 5천~8천 토큰 + 답 수백 토큰 → **1건당 약 30~60원**(환율·질문에 따라 다름).
+- 담당자 30명이 하루 5건씩 한 달(20일) 쓰면 약 3,000건 → **월 10~20만 원 안팎**. Sonnet 5.5로 바꾸면 절반, Haiku 5.5면 훨씬 적습니다.
+- 1단계의 월 사용 한도가 안전장치입니다.
+
+## 안전장치 요약
+
+- API 키: Cloudflare 비밀에만 있음. 저장소·사이트·브라우저에는 없음.
+- AI 이용 코드(`ACCESS_CODE`): 코드를 모르는 사람은 답을 받을 수 없음. 바꾸려면 3단계에서 값만 바꾸면 됨(담당자는 사이트에서 새 코드를 다시 넣음).
+- 허용 사이트(`ALLOWED_ORIGINS`): 다른 웹사이트에서 이 Worker 를 몰래 쓰지 못하게 막음.
+- 답의 범위: 편람에서 찾은 대목만 근거로 답하고, 근거가 없으면 "확인되지 않습니다"라고 답하도록 지시함. 평가 결과를 단정하지 않음.
+- 개인정보: 사이트는 질문과 편람 대목만 보내고, 담당자 명단·이름은 보내지 않음. 질문 칸에 개인정보를 적지 않도록 안내해 주세요.
+
+## 문제가 생기면
+
+| 화면 메시지 | 원인과 조치 |
+|---|---|
+| AI 답변 서버가 아직 연결되지 않았습니다 | `site.config.json` 의 `endpoint` 가 비어 있음 → 4단계 |
+| AI 이용 코드가 맞지 않습니다 | 사이트에 넣은 코드와 `ACCESS_CODE` 가 다름 |
+| 허용되지 않은 사이트에서 온 요청입니다 | `ALLOWED_ORIGINS` 에 사이트 주소가 없음 |
+| AI 서버에 API 키가 아직 설정되지 않았습니다 / API 키가 맞지 않습니다 | 3단계 `ANTHROPIC_API_KEY` 확인 |
+| 요청이 많아 잠시 쉬고 있습니다 | 사용량 한도 또는 순간 요청 제한. 잠시 뒤 다시 |

@@ -5,7 +5,8 @@
 ## 구성
 ```
 index.html          화면 틀 (상단바, 하단 탭)
-assets/style.css    모바일 우선 스타일 (다크모드 자동 대응)
+../shared/          세 사이트 공통 엔진(style.css·core.js·helper.js, ../shared/README.md 참고)
+site.config.json    사이트 설정(편람 도우미 등 기능 켜기/끄기)
 assets/app.js       화면 렌더링·검색·점수 계산기
 data/manual.json    편람 내용 (이 파일만 고치면 내용이 바뀝니다)
 ```

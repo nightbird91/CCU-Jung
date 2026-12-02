@@ -1,0 +1,17 @@
+{
+  "_설명": "사이트 설정. 공통 엔진(../shared/)이 읽습니다. 기능은 features 에서 true/false 로 켜고 끕니다.",
+  "id": "advanced",
+  "title": "전문대학 학사학위 전공심화 운영진단 편람",
+  "siteUrl": "https://nightbird91.github.io/CCU-Jung/advanced/",
+  "dataRoot": "",
+  "github": { "repo": "nightbird91/CCU-Jung", "base": "advanced/", "branch": "main" },
+  "features": {
+    "helper": true,
+    "aiChat": false
+  },
+  "helper": {
+    "name": "편람 도우미",
+    "intro": "궁금한 내용을 적으면 편람에서 관련 대목을 찾아 원문 그대로 보여 드립니다.",
+    "examples": ["교육과정 편성 기준", "전임교원 확보율 산출", "학생 만족도 조사"]
+  }
+}

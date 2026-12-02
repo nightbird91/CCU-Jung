@@ -34,7 +34,7 @@
   var showAll = get('acci-all') === '1';
   var PROG = {}; try { PROG = JSON.parse(get('acci-prog') || '{}') || {}; } catch (e) { PROG = {}; }
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var C = window.HBCore, esc = C.esc;   // 공통 엔진(../shared/core.js)
   function staffOn() { return mode === 'staff' && !!R; }
   function mineOnly() { return staffOn() && !!who && !!R.people.some(function (p) { return p.name === who; }) && !showAll; }
   function deptOf(n) { var p = R && R.people.filter(function (x) { return x.name === n; })[0]; return p ? p.dept : ''; }
@@ -51,9 +51,7 @@
   function refDone(e, p) { var n = e.refs.length; return n ? Math.min(n, p.ck.length) : 0; }
 
   /* ---------- 암호화 (WebCrypto) ---------- */
-  var enc = new TextEncoder(), dec = new TextDecoder();
-  function b64(buf) { var b = new Uint8Array(buf), s = ''; for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
-  function unb64(s) { var bin = atob(s), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+  var enc = C.enc, dec = C.dec, b64 = C.b64, unb64 = C.unb64;   // 공통 엔진
   function keyOf(pw, salt, iter) {
     return crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']).then(function (base) {
       return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -583,7 +581,7 @@
   }, true);
 
   /* ---------- app.js 확장 연결점 ---------- */
-  window.ACC_ROOT = window.ACC_ROOT == null ? '../accreditation/' : window.ACC_ROOT;
+  // 보급용 데이터 폴더(../accreditation/)는 site.config.json 의 dataRoot 로 정함
   window.ACC_EXT = {
     ready: function (api) { A = api; calcMine(); },
     visible: function (e) { return !mineOnly() || !!MINE[e.id]; },

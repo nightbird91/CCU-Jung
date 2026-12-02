@@ -1,0 +1,215 @@
+/* 편람 도우미 (shared/helper.js) — 화면 오른쪽 아래 버튼
+   세 사이트가 함께 쓰는 부품입니다. site.config.json 의 features 로 켜고 끕니다.
+   - helper: 서버 없는 검색형 도우미. 편람·백문백답에서 관련 대목을 찾아 "원문 그대로" 출처와 함께 보여 줍니다(비용 없음).
+   - aiChat: AI 답변(내부용 시범). 검색으로 찾은 대목만 Cloudflare Worker(../shared/ai-worker/)로 보내
+             Claude 가 그 범위 안에서 문장으로 정리합니다. 답마다 [번호] 출처를 달고, 편람 원문 우선 안내를 붙입니다.
+   - 각 사이트 app.js 가 HBCore.corpus(함수) 로 검색할 문서 목록을 넘겨 줍니다.
+     문서 한 줄 = { id: 묶음 키, title: 묶음 제목, label: 짧은 표시(예: 평가요소 1.1.1), where: 항목 이름, text: 원문,
+                   href: 화면 주소, cite: 출처 문구, kind: 'hb'(편람) | 'brief'(설명회 해설) | 'qa'(백문백답) }
+   - 기기 저장(localStorage): hb-helper-mode(검색/AI), hb-ai-code(AI 이용 코드) */
+(function () {
+  'use strict';
+  var C = window.HBCore, esc = C.esc;
+  var provider = null, CORPUS = null, DF = null;
+  C.corpus = function (fn) { provider = fn; CORPUS = null; };
+
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+
+  /* ---------- 검색 (서버 없음) ----------
+     낱말(조사·어미를 떼어 냄) 일치 + 두 글자 묶음(바이그램) 겹침으로 점수를 매기고, 같은 평가요소·지표·질문끼리 묶습니다. */
+  var STOP = ' 무엇 무엇인가 무엇인가요 어떻게 어떤 어디 언제 왜 뭐 뭔가 뭐야 있나 있나요 있는지 있는가 없나요 되나요 되는지 하나요 해야 해야하나요 하는지 해도 알려줘 알려주세요 궁금 궁금합니다 대한 관련 관해 대해 경우 기준은 방법 무엇을 인가요 인지 입니까 습니까 그리고 또는 및 '.split(' ').reduce(function (o, w) { if (w) o[w] = 1; return o; }, {});
+  var TAIL = /(으로서|으로써|에서는|에서도|이라는|이라면|입니까|인가요|인지요|하나요|되나요|합니까|됩니까|해야|에서|으로|에게|까지|부터|이나|이랑|하고|이란|라는|라면|인지|은|는|이|가|을|를|의|에|와|과|도|만|로|나|요)$/;
+  function norm(s) { return String(s || '').toLowerCase().replace(/<[^>]+>/g, ' ').replace(/[^0-9a-z가-힣.%]+/g, ' ').trim(); }
+  function terms(q) {
+    var out = [];
+    norm(q).split(/\s+/).forEach(function (w) {
+      if (!w || STOP[w]) return;
+      var t = w; for (var i = 0; i < 2 && t.length > 2 && TAIL.test(t); i++) t = t.replace(TAIL, '');
+      if (STOP[t] || (t.length < 2 && !/\d/.test(t))) return;
+      if (out.indexOf(t) < 0) out.push(t);
+    });
+    return out;
+  }
+  function grams(s) { var g = {}, t = norm(s).replace(/\s+/g, ''); for (var i = 0; i < t.length - 1; i++) g[t.substr(i, 2)] = 1; return g; }
+  function corpus() {
+    if (CORPUS) return CORPUS;
+    CORPUS = (provider ? provider() : []).filter(function (d) { return d && d.text; });
+    CORPUS.forEach(function (d) { d._n = norm(d.title + ' ' + d.where + ' ' + d.text); d._t = norm(d.title); });
+    DF = {};
+    return CORPUS;
+  }
+  function idf(t) {
+    if (DF[t] == null) { var n = 0; CORPUS.forEach(function (d) { if (d._n.indexOf(t) >= 0) n++; }); DF[t] = n; }
+    return Math.log(1 + CORPUS.length / (1 + DF[t]));
+  }
+  /* 돌려주는 값: [{ id, title, label, href, cite, kind, score, hits:[문서…] }] (점수 높은 순) */
+  function search(q, maxGroups) {
+    var docs = corpus(), ts = terms(q), qg = grams(ts.join('')), qgn = Object.keys(qg).length;
+    if (!ts.length) return [];
+    var w = ts.map(idf), wsum = w.reduce(function (a, b) { return a + b; }, 0);
+    var groups = {}, order = [];
+    docs.forEach(function (d) {
+      var s = 0;
+      ts.forEach(function (t, i) { if (d._n.indexOf(t) >= 0) s += w[i] * (d._t.indexOf(t) >= 0 ? 1.3 : 1); });
+      if (!s && qgn < 3) return;
+      if (qgn) { var dg = d._g || (d._g = grams(d.where + ' ' + d.text)), hit = 0; for (var k in qg) if (dg[k]) hit++; s += (hit / qgn) * wsum * 0.6; }
+      if (s < wsum * 0.45) return;
+      var g = groups[d.id];
+      if (!g) { g = groups[d.id] = { id: d.id, title: d.title, label: d.label, href: d.href, cite: d.cite, kind: d.kind, hits: [] }; order.push(g); }
+      g.hits.push({ d: d, s: s });
+    });
+    order.forEach(function (g) {
+      g.hits.sort(function (a, b) { return b.s - a.s; });
+      g.score = g.hits[0].s + g.hits.slice(1, 3).reduce(function (a, h) { return a + h.s * 0.25; }, 0);
+      g.hits = g.hits.slice(0, 3).map(function (h) { return h.d; });
+    });
+    order.sort(function (a, b) { return b.score - a.score; });
+    return order.slice(0, maxGroups || 5);
+  }
+  C.helperSearch = search;
+
+  function mark(t, ts) {
+    var h = esc(t);
+    ts.forEach(function (w) { h = h.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), function (m) { return '<mark>' + m + '</mark>'; }); });
+    return h;
+  }
+  function cut(t, ts) {
+    if (t.length <= 240) return t;
+    var lo = t.toLowerCase(), i = -1;
+    ts.some(function (w) { i = lo.indexOf(w); return i >= 0; });
+    var s = Math.max(0, i - 60);
+    return (s ? '…' : '') + t.slice(s, s + 220) + (s + 220 < t.length ? '…' : '');
+  }
+  var KIND = { hb: '편람', brief: '설명회 해설', qa: '백문백답' };
+
+  /* ---------- 화면 ---------- */
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M11 4h5.5A1.5 1.5 0 0 1 18 5.5V10"/><circle cx="16.5" cy="15.5" r="3"/><path d="M18.7 17.7L21 20"/></svg>';
+  var CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var $fab, $panel, $log, $form, $q, mode = 'search', H = {}, busy = false;
+
+  function aiOn() { return C.feature('aiChat'); }
+  function aiCfg() { return C.site.aiChat || {}; }
+
+  function build() {
+    H = C.site.helper || {};
+    document.body.classList.add('has-helper');
+    $fab = document.createElement('button');
+    $fab.type = 'button'; $fab.className = 'helper-fab'; $fab.setAttribute('aria-haspopup', 'dialog'); $fab.setAttribute('aria-expanded', 'false');
+    $fab.innerHTML = ICON + '<span>' + esc(H.name || '편람 도우미') + '</span>';
+    $panel = document.createElement('section');
+    $panel.className = 'helper-panel'; $panel.hidden = true;
+    $panel.setAttribute('role', 'dialog'); $panel.setAttribute('aria-label', H.name || '편람 도우미');
+    mode = aiOn() && get('hb-helper-mode') === 'ai' ? 'ai' : 'search';
+    $panel.innerHTML =
+      '<div class="helper-head"><b>' + ICON + esc(H.name || '편람 도우미') + '</b>' +
+      (aiOn() ? '<div class="helper-mode" role="group" aria-label="답변 방식"><button type="button" data-mode="search">검색형</button><button type="button" data-mode="ai">AI 답변</button></div>' : '') +
+      '<button type="button" class="helper-x" aria-label="닫기">' + CLOSE + '</button></div>' +
+      '<div class="helper-log" aria-live="polite"></div>' +
+      '<p class="helper-note">편람 원문이 우선합니다. 도우미의 답은 찾아보기를 돕는 참고용입니다.</p>' +
+      '<form class="helper-form"><label class="sr-only" for="helperQ">질문</label><input id="helperQ" type="text" autocomplete="off" maxlength="200" placeholder="예: ' + esc((H.examples || ['교육과정'])[0]) + '"><button type="submit" aria-label="보내기">' + SEND + '</button></form>';
+    document.body.appendChild($panel); document.body.appendChild($fab);
+    $log = $panel.querySelector('.helper-log'); $form = $panel.querySelector('.helper-form'); $q = $form.querySelector('input');
+    $fab.addEventListener('click', function () { setOpen($panel.hidden); });
+    $panel.querySelector('.helper-x').addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$panel.hidden && !document.querySelector('.modal:not([hidden])')) setOpen(false); });
+    $panel.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); }); });
+    $form.addEventListener('submit', function (e) { e.preventDefault(); ask($q.value); });
+    $log.addEventListener('click', function (e) {
+      var ex = e.target.closest('[data-ex]'); if (ex) { ask(ex.getAttribute('data-ex')); return; }
+      var a = e.target.closest('a[href^="#"]'); if (a && window.matchMedia('(max-width: 999px)').matches) setOpen(false);
+    });
+    setMode(mode, true);
+  }
+  function setOpen(open) {
+    $panel.hidden = !open; $fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.classList.toggle('helper-open', open);
+    if (open) { if (!$log.children.length) welcome(); setTimeout(function () { $q.focus(); }, 30); } else $fab.focus();
+  }
+  function setMode(m, quiet) {
+    mode = m === 'ai' && aiOn() ? 'ai' : 'search'; put('hb-helper-mode', mode);
+    $panel.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === mode ? 'true' : 'false'); });
+    $panel.classList.toggle('is-ai', mode === 'ai');
+    if (!quiet) { $log.innerHTML = ''; welcome(); }
+  }
+  function welcome() {
+    var ex = (H.examples || []).map(function (x) { return '<button type="button" class="helper-ex" data-ex="' + esc(x) + '">' + esc(x) + '</button>'; }).join('');
+    var t = mode === 'ai'
+      ? '편람과 백문백답에서 관련 대목을 찾은 뒤, AI가 그 대목만 근거로 답을 정리합니다. 답의 [번호]를 누르면 출처 화면으로 갑니다.'
+      : (H.intro || '궁금한 내용을 적으면 편람에서 관련 대목을 찾아 원문 그대로 보여 드립니다.');
+    add('bot', '<p>' + esc(t) + '</p>' + (ex ? '<div class="helper-exs">' + ex + '</div>' : '') + (mode === 'ai' ? aiSetupNote() : ''));
+  }
+  function aiSetupNote() {
+    if (!aiCfg().endpoint) return '<p class="helper-warn">AI 답변 서버가 아직 연결되지 않았습니다. 관리자가 설치를 마치면 쓸 수 있습니다. 그 전에는 검색형을 이용해 주세요.</p>';
+    if (aiCfg().accessCode && !get('hb-ai-code')) return codeForm();
+    return '';
+  }
+  function codeForm() {
+    return '<form class="helper-code" data-code><label for="helperCode">AI 이용 코드</label><small>담당 부서에서 안내한 코드를 넣어 주세요. 이 기기에 저장됩니다.</small>' +
+      '<span><input id="helperCode" type="password" autocomplete="off"><button type="submit">저장</button></span></form>';
+  }
+  function add(who, html) {
+    var d = document.createElement('div'); d.className = 'helper-msg ' + who; d.innerHTML = html;
+    $log.appendChild(d);
+    var f = d.querySelector('[data-code]');
+    if (f) f.addEventListener('submit', function (e) { e.preventDefault(); var v = f.querySelector('input').value.trim(); if (!v) return; put('hb-ai-code', v); f.outerHTML = '<p class="helper-ok">코드를 저장했습니다. 질문을 적어 주세요.</p>'; $q.focus(); });
+    show(d);
+    return d;
+  }
+  /* 새 답은 첫머리가 보이게(긴 답이 아래로 밀려 안 보이는 일이 없도록) */
+  function show(d) { $log.scrollTop = d.classList.contains('me') ? $log.scrollHeight : Math.max(0, d.offsetTop - $log.offsetTop - 8); }
+  function srcCard(g, ts, n) {
+    return '<article class="helper-src">' +
+      '<a class="helper-src-t" href="' + esc(g.href) + '">' + (n ? '<span class="helper-n">' + n + '</span>' : '') + '<span class="helper-kind k-' + esc(g.kind) + '">' + esc(KIND[g.kind] || '편람') + '</span><b>' + esc(g.title) + '</b></a>' +
+      g.hits.map(function (d) { return '<blockquote><small>' + esc(d.where) + '</small>' + mark(cut(d.text, ts), ts) + '</blockquote>'; }).join('') +
+      '<p class="helper-cite">출처: ' + esc(g.cite) + '</p></article>';
+  }
+
+  function ask(q) {
+    q = String(q || '').trim(); if (!q || busy) return;
+    $q.value = '';
+    add('me', '<p>' + esc(q) + '</p>');
+    var ts = terms(q);
+    if (!ts.length) { add('bot', '<p>찾을 낱말을 조금 더 구체적으로 적어 주세요. 예: ' + esc((H.examples || ['교육과정'])[0]) + '</p>'); return; }
+    if (mode === 'ai') return askAI(q, ts);
+    var res = search(q, 5);
+    if (!res.length) { add('bot', '<p>편람에서 맞는 대목을 찾지 못했습니다. 다른 낱말로 적어 보거나 화면 위쪽 <a href="#/search">검색</a>을 이용해 주세요.</p>'); return; }
+    add('bot', '<p>관련 대목 ' + res.length + '곳을 찾았습니다. 원문을 그대로 옮겼습니다.</p>' + res.map(function (g) { return srcCard(g, ts); }).join(''));
+  }
+
+  /* ---------- AI 답변 (내부용 시범) ---------- */
+  function askAI(q, ts) {
+    var cfg = aiCfg();
+    if (!cfg.endpoint) { add('bot', '<p class="helper-warn">AI 답변 서버가 아직 연결되지 않았습니다. 검색형으로 바꿔 찾아 주세요.</p>'); return; }
+    if (cfg.accessCode && !get('hb-ai-code')) { add('bot', codeForm()); return; }
+    var res = search(q, 6);
+    if (!res.length) { add('bot', '<p>편람과 백문백답에서 근거가 될 대목을 찾지 못해 AI 답변을 만들지 않았습니다. 다른 낱말로 다시 물어봐 주세요.</p>'); return; }
+    var passages = [];
+    res.forEach(function (g, i) { g.hits.forEach(function (d) { passages.push({ n: i + 1, cite: g.cite + ' · ' + d.where, text: d.text.slice(0, 1200) }); }); });
+    busy = true;
+    var wait = add('bot', '<p class="helper-wait"><span class="spinner" aria-hidden="true"></span>편람 대목 ' + res.length + '곳을 근거로 답을 정리하는 중입니다…</p>');
+    fetch(cfg.endpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, site: C.site.title || '', passages: passages, code: get('hb-ai-code') || '' })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 401) { put('hb-ai-code', null); throw new Error('AI 이용 코드가 맞지 않습니다. 다시 넣어 주세요.'); }
+        if (!r.ok) throw new Error(j.error || ('AI 서버 오류 (' + r.status + ')'));
+        return j;
+      });
+    }).then(function (j) {
+      var ans = esc(j.answer || '').replace(/\[(\d{1,2})\]/g, function (m, n) { var g = res[n - 1]; return g ? '<a class="helper-ref" href="' + esc(g.href) + '" title="' + esc(g.cite) + '">[' + n + ']</a>' : m; });
+      wait.innerHTML = '<div class="helper-ai"><span class="helper-badge">AI 정리</span>' + ans.split(/\n{2,}/).map(function (p) { return '<p>' + p.replace(/\n/g, '<br>') + '</p>'; }).join('') + '</div>' +
+        '<p class="helper-warn">AI가 아래 편람 대목만 근거로 정리한 답입니다. 편람 원문이 우선하며, 평가 판단 전에는 반드시 원문을 확인하세요.</p>' +
+        '<details class="helper-more" open><summary>근거 대목 ' + res.length + '곳</summary>' + res.map(function (g, i) { return srcCard(g, ts, i + 1); }).join('') + '</details>';
+    }, function (err) {
+      wait.innerHTML = '<p class="helper-warn">' + esc(err.message || 'AI 답변을 받지 못했습니다.') + '</p>' + (/코드/.test(err.message) ? codeForm() : '') +
+        '<p>대신 찾은 편람 대목입니다.</p>' + res.slice(0, 3).map(function (g) { return srcCard(g, ts); }).join('');
+      var f = wait.querySelector('[data-code]');
+      if (f) f.addEventListener('submit', function (e) { e.preventDefault(); var v = f.querySelector('input').value.trim(); if (!v) return; put('hb-ai-code', v); f.outerHTML = '<p class="helper-ok">코드를 저장했습니다. 다시 질문해 주세요.</p>'; });
+    }).then(function () { busy = false; show(wait); });
+  }
+
+  C.ready.then(function () { if (C.feature('helper') || C.feature('aiChat')) build(); });
+})();

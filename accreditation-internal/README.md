@@ -6,7 +6,9 @@
 
 | 구분 | 위치 | 고치면 |
 |---|---|---|
-| 화면·기본 기능 | `accreditation/assets/app.js`, `style.css`, `acc.css` | 보급용·내부용 함께 바뀜 |
+| 공통 엔진 | `shared/style.css`, `core.js`, `helper.js` | 세 사이트 함께 바뀜 |
+| 화면·기본 기능 | `accreditation/assets/app.js`, `acc.css` | 보급용·내부용 함께 바뀜 |
+| 사이트 설정 | `accreditation-internal/site.config.json` | 내부용만 (dataRoot 로 보급용 데이터 사용, AI 답변 켬) |
 | 편람 데이터·문서 | `accreditation/data/`, `accreditation/docs/` | 보급용·내부용 함께 바뀜 |
 | 참고자료(암호화) | `accreditation/data/refs.json`, `accreditation/refs/` | 같은 자료·같은 비밀번호 |
 | 내부용 기능 | `accreditation-internal/assets/internal.js`, `internal.css` | 내부용만 바뀜 |
@@ -15,7 +17,7 @@
 
 - 내부용 `index.html` 은 보급용 `index.html` 에서 자동으로 만듭니다: `python3 site-tools/build_internal.py`
   보급용 `index.html` 을 고친 뒤에는 이 명령을 한 번 돌려 함께 올립니다.
-- `app.js` 에는 내부용을 위한 연결점(`window.ACC_EXT`, `window.ACC_ROOT`)만 있고, 보급용에서는 아무 일도 하지 않습니다.
+- `app.js` 에는 내부용을 위한 연결점(`window.ACC_EXT`)만 있고, 보급용에서는 아무 일도 하지 않습니다.
 - 미리보기(Claude 아티팩트): `python3 site-tools/build_internal.py --artifact` → `/mnt/project-files/artifact/accreditation-internal.html`
 
 ## 담당자 전용 사용 흐름
