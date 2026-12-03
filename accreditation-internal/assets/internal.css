@@ -5,7 +5,9 @@
    ===================================================================== */
 
 /* 제목 옆 '내부용' 표시 */
-.ht-tag { display: inline-block; margin-left: 6px; padding: 3px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: var(--fs-xs); font-style: normal; font-weight: 800; letter-spacing: 0; vertical-align: 3px; }
+/* '내부용' 배지: '편람' 글자 아래 가운데(2026-12-03 사용자 요청, 크기 10% 축소) */
+.ht-pr { display: inline-flex; flex-direction: column; align-items: center; }
+.ht-tag { display: block; margin-top: 3px; padding: 2.7px 7.2px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: calc(var(--fs-xs) * 0.9); font-style: normal; font-weight: 800; letter-spacing: 0; line-height: 1.4; white-space: nowrap; }
 
 /* 설정: 보기 방식(일반 / 담당자 전용) */
 .settings-mode { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--pop-line); }
