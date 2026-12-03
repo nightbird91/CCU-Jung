@@ -284,5 +284,173 @@
     document.getElementById('helperCur').textContent = !s ? '끔' : !hasAI() ? '켬' : a ? 'AI 챗봇' : '편람 도우미';
   }
 
-  C.ready.then(function () { settingsUI(); refresh(); });
+  /* ---------- 설정창 '토큰 관리' (내부용, 관리자 설정 아래) ----------
+     Worker 가 답변마다 쓴 토큰을 달별로 모읍니다. 남은 양 = 담당자가 정한 월 한도 - 이번 달 사용량.
+     실제 충전 잔액은 Anthropic 이 API 로 알려 주지 않아 Console 결제 화면 링크로 안내합니다. */
+  function num(n) { return Math.round(n || 0).toLocaleString('ko-KR'); }
+  function tokenUI() {
+    var anchor = document.getElementById('adminBox');
+    if (!hasAI() || !anchor || document.getElementById('tokenBox')) return;
+    var box = document.createElement('details');
+    box.className = 'settings-admin settings-token'; box.id = 'tokenBox';
+    box.innerHTML = '<summary><span>토큰 관리</span><small id="tokCur">AI 챗봇 사용량</small>' +
+      '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></summary>' +
+      '<div class="admin-body" id="tokBody"></div>';
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    box.addEventListener('toggle', function () { if (box.open) loadUsage(); });
+  }
+  function usageCall(extra) {
+    var b = { action: 'usage', code: get('hb-ai-code') || '' };
+    for (var k in extra) b[k] = extra[k];
+    return fetch(aiCfg().endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+      .catch(function () { throw new Error('AI 서버에 연결하지 못했습니다. 미리보기 화면에서는 사용량을 볼 수 없습니다.'); })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 401) { put('hb-ai-code', null); throw new Error('AI 이용 코드가 맞지 않습니다. 다시 넣어 주세요.'); }
+          if (!r.ok) throw new Error(j.error || ('AI 서버 오류 (' + r.status + ')'));
+          return j;
+        });
+      });
+  }
+  var CONSOLE_BILLING = 'https://console.anthropic.com/settings/billing';
+  function consoleLink() {
+    return '<a class="admin-link" href="' + CONSOLE_BILLING + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>실제 충전 잔액 보기<small>새 창 · Anthropic Console 결제(Billing) 화면</small></a>';
+  }
+  function loadUsage(extra, note) {
+    var body = document.getElementById('tokBody'); if (!body) return;
+    var cfg = aiCfg();
+    if (!cfg.endpoint) { body.innerHTML = '<p class="admin-help">AI 서버가 아직 연결되지 않았습니다.</p>'; return; }
+    if (cfg.accessCode && !get('hb-ai-code')) {
+      body.innerHTML = '<p class="admin-help">사용량을 보려면 AI 이용 코드를 먼저 넣어 주세요.</p>' + codeForm();
+      var f = body.querySelector('[data-code]');
+      f.addEventListener('submit', function (e) { e.preventDefault(); var v = f.querySelector('input').value.trim(); if (!v) return; put('hb-ai-code', v); loadUsage(); });
+      return;
+    }
+    if (!extra) body.innerHTML = '<p class="tok-msg">사용량을 불러오는 중…</p>';
+    usageCall(extra).then(function (u) { renderUsage(u, note); }, function (err) {
+      if (extra) { var m = document.getElementById('limMsg'); if (m) { m.textContent = err.message; m.className = 'tok-msg bad'; } var b = body.querySelector('[data-lim-save]'); if (b) b.disabled = false; return; }
+      body.innerHTML = '<p class="tok-msg bad">' + esc(err.message) + '</p>' + consoleLink();
+      if (!get('hb-ai-code') && cfg.accessCode) loadUsage();
+    });
+  }
+  /* 단위(시간·일·주·월)별 사용량과 추정 사용 가능량. 모든 시각은 한국 시간(Worker 가 준 now 기준) */
+  var UNITS = [['hour', '시간'], ['day', '일'], ['week', '주'], ['month', '월']];
+  var lastUsage = null;
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function unitView(u, unit) {
+    var c = u.cur || {}, p = u.prev || {}, lim = u.limit || 0, tot = (c.in || 0) + (c.out || 0);
+    var t = String(u.now || '').match(/(\d+)-(\d+)-(\d+)T(\d+)/) || [0, 2026, 1, 1, 0];
+    var Y = +t[1], M = +t[2], D = +t[3], H = +t[4];
+    var dim = new Date(Date.UTC(Y, M, 0)).getUTCDate(), pdim = new Date(Date.UTC(Y, M - 1, 0)).getUTCDate();
+    var left = Math.max(0, lim - tot), perQ = c.n ? tot / c.n : 0;
+    // 날짜(이번 달 d>0, 지난달은 d<=0 → 지난달 pdim+d 일)의 토큰·질문 수
+    function day(d) { if (d <= -pdim) return [0, 0]; var r = d > 0 ? c : p, k = pad2(d > 0 ? d : pdim + d); return [(r.days || {})[k] || 0, (r.dn || {})[k] || 0]; }
+    function hour(d, h) { var r = d > 0 ? c : p, v = (r.hours || {})[pad2(d > 0 ? d : pdim + d) + '-' + pad2(h)]; return v || [0, 0]; }
+    function dlabel(d) { var x = new Date(Date.UTC(Y, M - 1, d)); return (x.getUTCMonth() + 1) + '/' + x.getUTCDate(); }
+    function qn(v) { return v < 10 ? String(Math.round(v * 10) / 10) : num(v); }
+    var series = [], elapsed, remain, per, curLbl, avgLbl, unitWord;
+    if (unit === 'hour') {
+      for (var k = 23; k >= 0; k--) { var hh = H - k, dd = D; while (hh < 0) { hh += 24; dd--; } var v = hour(dd, hh); series.push({ l: hh + '시', f: dlabel(dd) + ' ' + hh + '시', t: v[0], n: v[1] }); }
+      elapsed = (D - 1) * 24 + H + 1; remain = dim * 24 - elapsed + 1; per = 1; curLbl = '이번 시간 (' + H + '시)'; avgLbl = '시간당 평균'; unitWord = '시간';
+    } else if (unit === 'day') {
+      for (var k2 = 13; k2 >= 0; k2--) { var v2 = day(D - k2); series.push({ l: dlabel(D - k2).replace(/^\d+\//, ''), f: dlabel(D - k2), t: v2[0], n: v2[1] }); }
+      elapsed = D; remain = dim - D + 1; per = 24; curLbl = '오늘 (' + M + '/' + D + ')'; avgLbl = '하루 평균'; unitWord = '일';
+    } else if (unit === 'week') {
+      var dow = (new Date(Date.UTC(Y, M - 1, D)).getUTCDay() + 6) % 7;   // 월요일 0
+      for (var w = 5; w >= 0; w--) {
+        var start = D - dow - w * 7, s1 = 0, s2 = 0;
+        for (var x = 0; x < 7; x++) { var dd2 = start + x; if (dd2 > D || dd2 <= -pdim) continue; var v3 = day(dd2); s1 += v3[0]; s2 += v3[1]; }
+        series.push({ l: dlabel(start), f: dlabel(start) + '~' + dlabel(start + 6) + ' 주', t: s1, n: s2 });
+      }
+      elapsed = D / 7; remain = (dim - D + 1) / 7; per = 168; curLbl = '이번 주 (' + dlabel(D - dow) + '~)'; avgLbl = '주당 평균'; unitWord = '주';
+    } else {
+      series = [{ l: (M === 1 ? 12 : M - 1) + '월', f: (M === 1 ? 12 : M - 1) + '월', t: (p.in || 0) + (p.out || 0), n: p.n || 0 }, { l: M + '월', f: M + '월', t: tot, n: c.n || 0 }];
+      elapsed = (D - 1 + (H + 1) / 24) / dim; remain = 1; per = dim * 24; curLbl = '이번 달 (' + M + '월)'; avgLbl = '월말 예상 사용량'; unitWord = '달';
+    }
+    var curP = series[series.length - 1], avg = elapsed > 0 ? tot / elapsed : 0;
+    var avail = lim ? left / Math.max(remain, 1e-9) : 0;
+    if (unit === 'month') avail = left;
+    // 지금 속도(이번 달 시간당 평균)로 남은 양을 쓰면 언제 한도에 닿는지
+    var hrs = (D - 1) * 24 + H + 1, rate = hrs ? tot / hrs : 0, eta = '';
+    if (lim) {
+      if (!left) eta = '이미 한도에 닿음';
+      else if (!rate) eta = '사용 기록이 없어 아직 예상할 수 없음';
+      else {
+        var at = Date.UTC(Y, M - 1, D, H) + left / rate * 3600e3, end = Date.UTC(Y, M, 1);
+        if (at >= end) eta = '이 속도면 이번 달 안에 한도에 닿지 않음';
+        else { var e = new Date(at); eta = '이 속도면 약 ' + (e.getUTCMonth() + 1) + '월 ' + e.getUTCDate() + '일 ' + e.getUTCHours() + '시쯤 한도에 닿음'; }
+      }
+    }
+    var max = Math.max.apply(null, series.map(function (s) { return s.t; }).concat([lim && unit !== 'month' ? avail : 0, 1]));
+    var every = series.length > 14 ? 6 : series.length > 7 ? 2 : 1;
+    var chart = '<div class="tok-chart" role="img" aria-label="' + esc(UNITS.filter(function (x) { return x[0] === unit; })[0][1]) + '별 사용량 그래프">' +
+      series.map(function (s, i) {
+        return '<span class="tok-col' + (i === series.length - 1 ? ' now' : '') + '" title="' + esc(s.f + ' · ' + num(s.t) + ' 토큰 · ' + s.n + '건') + '"><i style="height:' + Math.max(s.t ? 3 : 0, Math.round(s.t / max * 100)) + '%"></i>' +
+          '<em>' + ((series.length - 1 - i) % every === 0 ? esc(s.l) : '') + '</em></span>';
+      }).join('') +
+      (lim && unit !== 'month' && avail ? '<b class="tok-line" style="bottom:calc(16px + (100% - 16px) * ' + Math.min(1, avail / max).toFixed(3) + ')" title="추정 사용 가능량"></b>' : '') + '</div>';
+    if (lim && unit !== 'month' && avail) chart += '<p class="tok-legend"><i></i>점선: ' + unitWord + '당 추정 사용 가능량</p>';
+    return chart + '<dl class="tok-dl">' +
+      '<dt>' + esc(curLbl) + '</dt><dd>' + num(curP.t) + ' 토큰 · ' + num(curP.n) + '건</dd>' +
+      (unit === 'month'
+        ? '<dt>' + avgLbl + '</dt><dd>' + num(avg) + ' 토큰' + (lim ? (avg > lim ? ' (한도 넘음)' : '') : '') + '</dd>'
+        : '<dt>' + avgLbl + '</dt><dd>' + num(avg) + ' 토큰 <small>이번 달 사용 속도 기준</small></dd>') +
+      (lim ? '<dt>사용 가능(추정)</dt><dd><b>' + (unit === 'month' ? '' : unitWord + '당 ') + num(avail) + ' 토큰</b>' + (perQ ? ' · 질문 약 ' + qn(avail / perQ) + '건' : '') +
+        '<small>' + (unit === 'month' ? '월 한도 − 이번 달 사용량' : '남은 양 ' + num(left) + ' ÷ 남은 ' + (unit === 'week' ? '약 ' + (Math.round(remain * 10) / 10) : num(remain)) + unitWord) + '</small></dd>' +
+        '<dt>한도 도달</dt><dd>' + esc(eta) + '</dd>'
+        : '<dt>사용 가능</dt><dd>월 한도가 없어 계산하지 않음</dd>') +
+      '</dl>';
+  }
+  function renderUsage(u, note) {
+    var body = document.getElementById('tokBody'); if (!body) return;
+    lastUsage = u;
+    var c = u.cur || {}, p = u.prev || {}, tot = (c.in || 0) + (c.out || 0), lim = u.limit || 0;
+    var pct = lim ? Math.min(100, Math.round(tot / lim * 100)) : 0, left = Math.max(0, lim - tot);
+    var mon = parseInt(String(u.month).slice(5), 10), pmon = parseInt(String(u.prevMonth).slice(5), 10);
+    var won = function (usd) { return Math.round((usd || 0) * (u.krw || 1450)); };
+    var perTok = tot ? (c.usd || 0) / tot : 5 / 1e6;                  // 토큰당 평균 단가(사용 이력이 없으면 입력:출력 15:1 가정)
+    var unit = get('hb-tok-unit') || 'day'; if (!UNITS.some(function (x) { return x[0] === unit; })) unit = 'day';
+    var cur = document.getElementById('tokCur');
+    if (cur) cur.textContent = lim ? '이번 달 ' + pct + '% 사용' : '이번 달 ' + num(tot) + ' 토큰';
+    body.innerHTML =
+      (u.kv ? '' : '<p class="tok-msg bad">Worker 에 사용량 저장소(USAGE)가 아직 연결되지 않아 사용량을 모으지 못하고 있습니다. 설치 안내 6단계를 확인해 주세요.</p>') +
+      '<div class="tok-meter' + (lim && pct >= 90 ? ' hot' : '') + '">' +
+        '<p class="tok-big"><span>' + mon + '월 사용</span> <b>' + num(tot) + '</b> 토큰' + (lim ? ' <span>/ 한도 ' + num(lim) + '</span>' : ' <span>(월 한도 없음)</span>') + '</p>' +
+        (lim ? '<div class="tok-bar" role="progressbar" aria-label="이번 달 한도 사용률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>' +
+          '<p class="tok-sub">남은 양 ' + num(left) + ' 토큰 (' + (100 - pct) + '%)</p>' : '') +
+        '<p class="tok-sub">질문 ' + num(c.n) + '건 · 예상 비용 약 ' + num(won(c.usd)) + '원' + (lim ? ' (한도 약 ' + num(won(lim * perTok)) + '원)' : '') +
+          ' · ' + pmon + '월 ' + num((p.in || 0) + (p.out || 0)) + ' 토큰</p>' +
+      '</div>' +
+      '<div class="theme-seg seg-4 tok-units" role="group" aria-label="보기 단위">' +
+        UNITS.map(function (x) { return '<button type="button" data-unit="' + x[0] + '" aria-pressed="' + (x[0] === unit) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="tok-view" id="tokView">' + unitView(u, unit) + '</div>' +
+      '<p class="admin-help">한국 시간 기준 달마다 새로 셉니다. 사용 가능량은 이번 달 남은 양을 남은 기간에 고르게 나눈 추정치입니다. 한도에 닿으면 AI 챗봇은 다음 달 1일까지 쉬고 편람 도우미(검색형)로 답합니다. 비용은 ' + esc(u.model || '') + ' 요금과 환율 ' + num(u.krw) + '원으로 계산한 어림값입니다.</p>' +
+      '<form class="admin-pw" id="limForm" autocomplete="off"><b>월 한도 바꾸기</b>' +
+        '<label class="admin-field"><span>월 한도 <small>토큰 · 0이면 한도 없음</small></span><input type="number" min="0" step="100000" id="limVal" class="lock-input" value="' + lim + '" inputmode="numeric"></label>' +
+        '<label class="admin-field"><span>관리자 코드 <small>AI 이용 코드와 다름 · 저장하지 않음</small></span><input type="password" id="limAdmin" class="lock-input" autocomplete="off"></label>' +
+        '<button type="submit" class="lock-btn" data-lim-save' + (u.adminCode ? '' : ' disabled') + '>한도 저장</button>' +
+        (u.adminCode ? '' : '<p class="admin-help">Worker 에 관리자 코드(ADMIN_CODE)가 아직 없어 한도를 바꿀 수 없습니다.</p>') +
+      '</form><p class="tok-msg' + (note ? ' ok' : '') + '" id="limMsg" role="status" aria-live="polite">' + (note ? esc(note) : '') + '</p>' +
+      '<div class="admin-row"><button type="button" class="lock-btn ghost sm" data-tok-reload>새로 고침</button></div>' +
+      consoleLink();
+    body.querySelectorAll('[data-unit]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-unit'); put('hb-tok-unit', v);
+        body.querySelectorAll('[data-unit]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+        document.getElementById('tokView').innerHTML = unitView(lastUsage, v);
+      });
+    });
+    body.querySelector('[data-tok-reload]').addEventListener('click', function () { loadUsage(); });
+    var f = document.getElementById('limForm');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = parseInt(document.getElementById('limVal').value, 10), a = document.getElementById('limAdmin').value.trim(), m = document.getElementById('limMsg');
+      if (!(v >= 0)) { m.textContent = '한도는 0 이상의 숫자로 넣어 주세요.'; m.className = 'tok-msg bad'; return; }
+      if (!a) { m.textContent = '관리자 코드를 넣어 주세요.'; m.className = 'tok-msg bad'; return; }
+      f.querySelector('[data-lim-save]').disabled = true; m.textContent = '저장 중…'; m.className = 'tok-msg';
+      loadUsage({ action: 'setLimit', admin: a, limit: v }, v ? '월 한도를 ' + num(v) + ' 토큰으로 저장했습니다.' : '월 한도를 없앴습니다.');
+    });
+  }
+
+  C.ready.then(function () { settingsUI(); tokenUI(); refresh(); });
 })();

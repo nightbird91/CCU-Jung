@@ -9,7 +9,13 @@
      ACCESS_CODE        (비밀, 권장)  담당자에게 알려 줄 AI 이용 코드. 사이트에서 이 코드를 넣어야 답합니다.
      ALLOWED_ORIGINS    (변수, 선택)  허용할 사이트 주소(쉼표로 여러 개). 기본값 https://nightbird91.github.io
      MODEL              (변수, 선택)  기본값 claude-opus-5-5
-     EFFORT             (변수, 선택)  low | medium | high. 기본값 low (짧은 정리 답변에 충분하고 비용이 적음) */
+     EFFORT             (변수, 선택)  low | medium | high. 기본값 low (짧은 정리 답변에 충분하고 비용이 적음)
+     ADMIN_CODE         (비밀, 권장)  '토큰 관리'에서 월 한도를 바꿀 때 넣는 관리자 코드 (ACCESS_CODE 와 다르게)
+     MONTHLY_TOKEN_LIMIT (변수, 선택) 월 토큰 한도 처음 값. 사이트 '토큰 관리'에서 바꾸면 그 값이 우선. 0 이면 한도 없음
+     KRW_PER_USD        (변수, 선택)  예상 비용(원) 계산용 환율. 기본값 1450
+
+   KV 바인딩 (설정 → 바인딩)
+     USAGE              (KV 이름공간, 토큰 관리에 필요)  달마다 쓴 토큰을 모아 둡니다. 없으면 AI 챗봇은 되지만 사용량·한도는 작동하지 않습니다. */
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const MAX_Q = 300, MAX_PASSAGES = 24, MAX_TEXT = 1500;
@@ -38,6 +44,50 @@ function cors(origin, allowed) {
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), { status, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' } });
 }
+/* ---------- 토큰 관리: 달마다 쓴 토큰을 KV 에 모으고, 월 한도를 넘으면 답하지 않음 ---------- */
+const PRICE = {   // 100만 토큰당 달러 [입력, 출력] (2026-12 기준)
+  'claude-opus-5-5': [4, 20], 'claude-opus-5': [5, 25], 'claude-opus-4-8': [5, 25],
+  'claude-sonnet-5-5': [2, 10], 'claude-sonnet-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5],
+};
+function monthKey(offset) {   // 한국 시간 기준 'YYYY-MM'
+  const d = new Date(Date.now() + 9 * 3600e3);
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + (offset || 0));
+  return d.toISOString().slice(0, 7);
+}
+function dayKey() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(8, 10); }
+function hourKey() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(8, 13).replace('T', '-'); }   // 'DD-HH'
+async function readMonth(env, m) {
+  const v = env.USAGE ? await env.USAGE.get('m:' + m, 'json') : null;
+  return Object.assign({ in: 0, out: 0, n: 0, usd: 0, days: {}, dn: {}, hours: {} }, v || {});
+}
+async function readLimit(env) {
+  const v = env.USAGE ? await env.USAGE.get('limit') : null;
+  const n = parseInt(v != null ? v : (env.MONTHLY_TOKEN_LIMIT || '0'), 10);
+  return n > 0 ? n : 0;
+}
+function used(m) { return m.in + m.out; }
+async function record(env, model, u) {
+  if (!env.USAGE || !u) return;
+  const k = monthKey(), m = await readMonth(env, k);
+  const inT = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+  const outT = u.output_tokens || 0;
+  const p = PRICE[String(model || '').replace(/-\d{8}$/, '')] || PRICE['claude-opus-5-5'];
+  m.in += inT; m.out += outT; m.n += 1;
+  m.usd = Math.round((m.usd + (inT * p[0] + outT * p[1]) / 1e6) * 1e4) / 1e4;
+  const d = dayKey(), hk = hourKey();
+  m.days[d] = (m.days[d] || 0) + inT + outT;          // 날짜별 토큰
+  m.dn[d] = (m.dn[d] || 0) + 1;                       // 날짜별 질문 수
+  const hv = m.hours[hk] || [0, 0];                   // 시간별 [토큰, 질문 수] (한국 시간 'DD-HH')
+  m.hours[hk] = [hv[0] + inT + outT, hv[1] + 1];
+  await env.USAGE.put('m:' + k, JSON.stringify(m));
+}
+async function usageReport(env) {
+  const cur = monthKey(), prev = monthKey(-1);
+  const [m, p, limit] = await Promise.all([readMonth(env, cur), readMonth(env, prev), readLimit(env)]);
+  return { kv: !!env.USAGE, month: cur, cur: m, prevMonth: prev, prev: p, limit,
+    now: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16), krw: parseFloat(env.KRW_PER_USD || '1450') || 1450, model: env.MODEL || 'claude-opus-5-5', adminCode: !!env.ADMIN_CODE };
+}
+
 function clean(s, n) { return String(s == null ? '' : s).replace(/[<>]/g, ' ').slice(0, n); }
 
 export default {
@@ -53,6 +103,24 @@ export default {
     let body;
     try { body = await request.json(); } catch (e) { return json({ error: '요청 형식이 잘못되었습니다.' }, 400, h); }
     if (env.ACCESS_CODE && body.code !== env.ACCESS_CODE) return json({ error: 'AI 이용 코드가 맞지 않습니다.' }, 401, h);
+
+    // 토큰 관리 화면: 사용량 보기 / 월 한도 바꾸기
+    if (body.action === 'usage') return json(await usageReport(env), 200, h);
+    if (body.action === 'setLimit') {
+      if (!env.ADMIN_CODE) return json({ error: 'Worker 에 관리자 코드(ADMIN_CODE)가 아직 없습니다. Cloudflare 에서 먼저 넣어 주세요.' }, 403, h);
+      if (body.admin !== env.ADMIN_CODE) return json({ error: '관리자 코드가 맞지 않습니다.' }, 403, h);
+      if (!env.USAGE) return json({ error: 'Worker 에 USAGE 저장소(KV)가 연결되지 않았습니다.' }, 500, h);
+      const n = Math.max(0, Math.floor(Number(body.limit) || 0));
+      await env.USAGE.put('limit', String(n));
+      return json(await usageReport(env), 200, h);
+    }
+
+    // 이번 달 한도를 다 쓰면 Claude 를 부르지 않음 (사이트는 편람 도우미로 자동 전환)
+    if (env.USAGE) {
+      const limit = await readLimit(env);
+      if (limit && used(await readMonth(env, monthKey())) >= limit)
+        return json({ error: '이번 달 AI 사용 한도를 다 썼습니다. 다음 달 1일에 다시 열립니다', limit: true }, 429, h);
+    }
 
     const question = clean(body.question, MAX_Q).trim();
     const passages = Array.isArray(body.passages) ? body.passages.slice(0, MAX_PASSAGES) : [];
@@ -96,6 +164,7 @@ export default {
     if (data.stop_reason === 'refusal') return json({ error: '이 질문에는 AI가 답하지 않았습니다. 검색형으로 찾아 주세요.' }, 422, h);
     const answer = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
     if (!answer) return json({ error: 'AI 답변이 비어 있습니다. 다시 시도해 주세요.' }, 502, h);
+    try { await record(env, data.model, data.usage); } catch (e) { /* 집계 실패는 답변에 영향 없음 */ }
     return json({ answer, model: data.model, usage: data.usage }, 200, h);
   },
 };

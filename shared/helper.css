@@ -117,3 +117,32 @@ body.helper-open .helper-fab { display: none; }
 .helper-head > b span { white-space: nowrap; }
 /* 휴대폰: 'AI 챗봇 / 편람 도우미' 전환 버튼이 이름을 보여 주므로 제목 글자는 아이콘만 */
 @media (max-width: 599px) { .helper-head:has(.helper-mode) > b span { display: none; } }
+
+/* 설정창 '토큰 관리' (내부용) */
+.settings-token > summary small { font-size: var(--fs-2xs); font-weight: 500; color: var(--text-3); }
+.tok-meter { display: flex; flex-direction: column; gap: 8px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--pop-line); border-radius: var(--r-sm); background: var(--surface-2); }
+.tok-big { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.tok-big b { font-size: 1.35em; color: var(--text); font-variant-numeric: tabular-nums; }
+.tok-big span { color: var(--text-3); font-size: var(--fs-xs); }
+.tok-bar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--text-3) 22%, transparent); overflow: hidden; }
+.tok-bar i { display: block; height: 100%; border-radius: inherit; background: var(--action); }
+.tok-meter.hot .tok-bar i { background: var(--minus); }
+.tok-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--sp-3); margin: 0; font-size: var(--fs-xs); }
+.tok-dl dt { color: var(--text-3); font-weight: 600; white-space: nowrap; }
+.tok-dl dd { margin: 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tok-sub { margin: 0; font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.theme-seg.seg-4 { grid-template-columns: repeat(4, 1fr); }
+.theme-seg.seg-4 button { min-height: 36px; }
+.tok-view { display: flex; flex-direction: column; gap: var(--sp-2); }
+.tok-chart { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 96px; padding-bottom: 16px; }
+.tok-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.tok-col i { display: block; width: 100%; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--action) 45%, transparent); }
+.tok-col.now i { background: var(--action); }
+.tok-col em { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); font-style: normal; font-size: 10px; color: var(--text-3); white-space: nowrap; }
+.tok-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--minus); pointer-events: none; }
+.tok-dl dd small { display: block; color: var(--text-3); font-size: var(--fs-2xs); }
+.tok-dl dd b { color: var(--text); }
+.tok-col:first-child em { left: 0; transform: none; }
+.tok-col:last-of-type em { left: auto; right: 0; transform: none; }
+.tok-legend { margin: 0; font-size: var(--fs-2xs); color: var(--text-3); }
+.tok-legend i { display: inline-block; width: 14px; margin: 0 4px 2px 0; border-top: 1.5px dashed var(--minus); vertical-align: middle; }
