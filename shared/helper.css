@@ -79,12 +79,16 @@ body.helper-open .helper-fab { display: none; }
 .helper-wait { display: flex; align-items: center; gap: var(--sp-2); color: var(--text-2); }
 .helper-wait .spinner { width: 18px; height: 18px; margin: 0; border-width: 2px; }
 
-.helper-code { display: grid; gap: 4px; margin-top: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+/* AI 이용 코드 입력 블록: 카드 너비 안에서 화면 크기에 맞게 줄어듦(2026-12-04) */
+.helper-code { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; margin-top: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+.helper-code > * { min-width: 0; }
 .helper-code label { font-weight: 700; font-size: var(--fs-sm); }
-.helper-code small { color: var(--text-3); font-size: var(--fs-xs); }
-.helper-code span { display: flex; gap: 6px; }
-.helper-code input { flex: 1; min-height: 40px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--text); font: inherit; }
-.helper-code button { min-height: 40px; padding: 0 var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--action); color: var(--action-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.helper-code small { color: var(--text-3); font-size: var(--fs-xs); overflow-wrap: anywhere; word-break: keep-all; }
+.helper-code span { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.helper-code input { flex: 1 1 8em; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.helper-code input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.helper-code button { flex: none; min-height: 40px; padding: 0 var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--action); color: var(--action-ink); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+@media (max-width: 300px) { .helper-code button { flex: 1 1 100%; } }
 
 .helper-note { margin: 0; padding: 6px var(--sp-4); font-size: var(--fs-2xs); color: var(--text-3); border-top: 1px solid var(--line); background: var(--surface); }
 .helper-form { display: flex; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-3); background: var(--surface); border-radius: 0 0 var(--radius) var(--radius); }
