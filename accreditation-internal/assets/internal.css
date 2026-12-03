@@ -4,10 +4,15 @@
    담당자 전용 화면에만 있는 요소만 여기에 둡니다(기존 색·간격 토큰만 사용).
    ===================================================================== */
 
-/* 제목 옆 '내부용' 표시 */
-/* '내부용' 배지: '편람' 글자 아래 가운데(2026-12-03 사용자 요청, 크기 10% 축소) */
-.ht-pr { display: inline-flex; flex-direction: column; align-items: center; }
-.ht-tag { display: block; margin-top: 3px; padding: 2.7px 7.2px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: calc(var(--fs-xs) * 0.9); font-style: normal; font-weight: 800; letter-spacing: 0; line-height: 1.4; white-space: nowrap; }
+/* 제목 앞 충청대학교 마크(2026-12-04 사용자 결정, 학교 UI 주색 녹색 #003C34)
+   PC·태블릿: 마크+충청대학교(제목 글자 세로 가운데), 휴대폰: 마크만('2027' 숫자 높이·바닥선에 맞춤)
+   어두운 바탕에서는 학교 UI 규정대로 흰색(Negative)으로 바꿔 보임 */
+.ccu-sig, .ccu-mark { display: inline-block; margin-right: .4em; }
+.ccu-sig { height: .945em; vertical-align: -.0975em; }
+.ccu-mark { display: none; height: .75em; vertical-align: baseline; }
+@media (max-width: 599px) { .ccu-sig { display: none; } .ccu-mark { display: inline-block; } }
+:root[data-theme="dark"] .ccu-sig, :root[data-theme="dark"] .ccu-mark { filter: brightness(0) invert(1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ccu-sig, :root:not([data-theme="light"]) .ccu-mark { filter: brightness(0) invert(1); } }
 
 /* 설정: 보기 방식(일반 / 담당자 전용) */
 .settings-mode { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--pop-line); }

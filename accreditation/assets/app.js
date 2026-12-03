@@ -987,7 +987,7 @@
       if (C.corpus) C.corpus(helperDocs);
       QA_BY_EL = {};
       if (QA) QA.items.forEach(function (q) { q.els.forEach(function (id) { (QA_BY_EL[id] = QA_BY_EL[id] || []).push(q); }); });
-      var t1 = document.querySelector('.hero-title .ht-1'); if (t1) t1.textContent = Y + ' 전문대학';
+      var t1 = document.querySelector('.hero-title .ht-1'); if (t1) { var tn = t1.lastChild; if (tn && tn.nodeType === 3) tn.nodeValue = Y + ' 전문대학'; else t1.textContent = Y + ' 전문대학'; }  // 글자만 바꿈(내부용 제목 앞 학교 마크 유지)
       var ct = document.getElementById('chgTab'); if (ct) ct.textContent = CHG();
       renderHbInfo();
       if (X.ready) X.ready(API);
