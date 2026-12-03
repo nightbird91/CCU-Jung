@@ -104,6 +104,9 @@ export default {
     try { body = await request.json(); } catch (e) { return json({ error: '요청 형식이 잘못되었습니다.' }, 400, h); }
     if (env.ACCESS_CODE && body.code !== env.ACCESS_CODE) return json({ error: 'AI 이용 코드가 맞지 않습니다.' }, 401, h);
 
+    // 코드 확인만(사이트에서 AI 이용 코드를 넣을 때 맞는지 바로 알려 줌). Claude 를 부르지 않음
+    if (body.action === 'check') return json({ ok: true }, 200, h);
+
     // 토큰 관리 화면: 사용량 보기 / 월 한도 바꾸기
     if (body.action === 'usage') return json(await usageReport(env), 200, h);
     if (body.action === 'setLimit') {

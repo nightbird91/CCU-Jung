@@ -9,7 +9,7 @@
    - 설정창 '내 기기 설정 → 편람 도우미'에서 도우미 버튼을 켜고 끕니다(이 기기에만 적용, 처음 값은 site.config.json features).
      내부용(aiChat 설정이 있는 곳)은 AI 챗봇이 메인: 버튼·창 제목이 기본 'AI 챗봇'(말풍선 아이콘)이고,
      AI 챗봇을 끄거나 서버 미연결·연결 실패·오류로 답하지 못하면 '편람 도우미'(책·돋보기, 검색형)로 바뀌어 답합니다.
-   - 기기 저장(localStorage): hb-ai-code(AI 이용 코드), hb-feat-helper·hb-feat-ai(켬 on / 끔 off) */
+   - 기기 저장(localStorage): hb-ai-code(AI 이용 코드), hb-ai-code-ok(서버에서 맞다고 확인됨), hb-feat-helper·hb-feat-ai(켬 on / 끔 off) */
 (function () {
   'use strict';
   var C = window.HBCore, esc = C.esc;
@@ -176,15 +176,77 @@
     if (aiCfg().accessCode && !get('hb-ai-code')) return codeForm();
     return '';
   }
+  /* ---------- AI 이용 코드: 넣을 때 바로 확인(맞음·틀림 표시), 입력 내용 보기, 잊었을 때 안내 ---------- */
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var codeSeq = 0;
+  function eyeBtn() { return '<button type="button" class="helper-eye" data-eye aria-pressed="false" aria-label="입력한 내용 보기" title="입력한 내용 보기">' + EYE + '</button>'; }
+  function forgotHelp(kind) {
+    return kind === 'admin'
+      ? '<details class="helper-forgot"><summary>관리자 코드를 잊었나요?</summary><ol>' +
+          '<li>관리자 코드는 Cloudflare 에 비밀(Secret)로만 보관되어 <b>누구도 다시 볼 수 없습니다.</b> 새 코드를 정해 바꿉니다.</li>' +
+          '<li>Cloudflare 대시보드에 로그인 → Workers &amp; Pages → AI 챗봇 Worker → Settings → Variables and Secrets 에서 <code>ADMIN_CODE</code> 를 편집해 새 값을 넣고 Deploy.</li>' +
+          '<li>Cloudflare 계정도 열 수 없으면 계정 이메일로 비밀번호를 재설정합니다.</li>' +
+          '<li>바꾼 뒤에는 이 화면에서 새 코드로 한도를 저장하면 됩니다. AI 이용 코드와 다르게 정하고, 정한 코드는 정해 둔 보관 장소(봉인 문서·비밀번호 관리 앱 등)에 적어 둡니다.</li></ol></details>'
+      : '<details class="helper-forgot"><summary>코드를 잊었나요?</summary><ul>' +
+          '<li><b>담당자</b>: 설정창 맨 아래 연락처의 담당 부서에 문의해 주세요.</li>' +
+          '<li><b>관리자</b>: 코드는 Cloudflare 에 비밀(Secret)로만 보관되어 다시 볼 수 없습니다. Cloudflare 대시보드 → Workers &amp; Pages → AI 챗봇 Worker → Settings → Variables and Secrets 에서 <code>ACCESS_CODE</code> 를 새 값으로 바꾸고 Deploy 한 뒤, 담당자들에게 새 코드를 알려 주세요(모든 기기에서 다시 넣어야 합니다).</li></ul></details>';
+  }
   function codeForm() {
-    return '<form class="helper-code" data-code><label for="helperCode">AI 이용 코드</label><small>담당 부서에서 안내한 코드를 넣어 주세요. 이 기기에 저장됩니다.</small>' +
-      '<span><input id="helperCode" type="password" autocomplete="off"><button type="submit">저장</button></span></form>';
+    var id = 'helperCode' + (++codeSeq);
+    return '<form class="helper-code" data-code novalidate><label for="' + id + '">AI 이용 코드</label><small>담당 부서에서 안내한 코드를 넣어 주세요. 넣으면 바로 맞는지 확인하고 이 기기에 저장합니다.</small>' +
+      '<span><span class="helper-pw"><input id="' + id + '" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">' + eyeBtn() + '</span><button type="submit">확인·저장</button></span>' +
+      '<p class="helper-code-msg" role="status" aria-live="polite"></p>' + forgotHelp() + '</form>';
+  }
+  function bindEyes(root) {
+    root.querySelectorAll('[data-eye]').forEach(function (b) {
+      if (b._hb) return; b._hb = 1;
+      b.addEventListener('click', function () {
+        var i = b.parentNode.querySelector('input'), on = i.type === 'password';
+        i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', on ? '입력한 내용 숨기기' : '입력한 내용 보기'); b.title = b.getAttribute('aria-label');
+      });
+    });
+  }
+  /* 코드를 서버(Worker)에 보내 맞는지만 확인합니다. Claude 를 부르지 않으므로 토큰이 들지 않습니다.
+     결과: 'ok' 맞음 · 'bad' 틀림 · 그 밖의 문자열 = 확인하지 못한 까닭 */
+  function verifyCode(v) {
+    return fetch(aiCfg().endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', code: v }) })
+      .then(function (r) {
+        if (r.status === 401) return 'bad';
+        // 코드 검사는 질문 검사보다 먼저 하므로 200(새 Worker)·400(질문 없음, 이전 Worker)·429(한도)는 코드가 맞다는 뜻
+        if (r.ok || r.status === 400 || r.status === 429) return 'ok';
+        return 'AI 서버 오류 (' + r.status + ')';
+      }, function () { return '서버에 연결하지 못함'; });
+  }
+  function bindCode(f, done) {
+    if (!f || f._hb) return; f._hb = 1;
+    bindEyes(f);
+    var i = f.querySelector('input'), b = f.querySelector('button[type=submit]'), m = f.querySelector('.helper-code-msg');
+    function say(t, cls) { m.textContent = t; m.className = 'helper-code-msg' + (cls ? ' ' + cls : ''); }
+    i.addEventListener('input', function () { if (m.classList.contains('bad')) say(''); f.classList.remove('is-bad'); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = i.value.trim();
+      if (!v) { say('코드를 넣어 주세요.', 'bad'); i.focus(); return; }
+      b.disabled = true; say('코드를 확인하는 중…');
+      verifyCode(v).then(function (res) {
+        b.disabled = false;
+        if (res === 'bad') {
+          f.classList.add('is-bad');
+          say('✕ 코드가 맞지 않습니다. 눈 모양 버튼으로 입력한 내용을 확인해 주세요(대소문자·띄어쓰기 구분). 저장하지 않았습니다.', 'bad');
+          i.focus(); i.select(); return;
+        }
+        put('hb-ai-code', v); put('hb-ai-code-ok', res === 'ok' ? '1' : null);
+        if (res === 'ok') done('<p class="helper-ok">✓ 코드가 맞습니다. 이 기기에 저장했습니다.</p>', true);
+        else done('<p class="helper-warn">코드를 저장했지만 맞는지 확인하지 못했습니다(' + esc(res) + '). 질문할 때 다시 확인하며, 틀리면 다시 넣도록 안내합니다.</p>', false);
+      });
+    });
   }
   function add(who, html) {
     var d = document.createElement('div'); d.className = 'helper-msg ' + who; d.innerHTML = html;
     $log.appendChild(d);
     var f = d.querySelector('[data-code]');
-    if (f) f.addEventListener('submit', function (e) { e.preventDefault(); var v = f.querySelector('input').value.trim(); if (!v) return; put('hb-ai-code', v); f.outerHTML = '<p class="helper-ok">코드를 저장했습니다. 질문을 적어 주세요.</p>'; $q.focus(); });
+    if (f) bindCode(f, function (html) { f.outerHTML = html.replace('</p>', ' 질문을 적어 주세요.</p>'); $q.focus(); });
     show(d);
     return d;
   }
@@ -232,7 +294,7 @@
       body: JSON.stringify({ question: q, site: C.site.title || '', passages: passages, code: get('hb-ai-code') || '' })
     }).catch(function () { throw new Error('AI 서버 연결 실패: 인터넷 연결을 확인해 주세요. 미리보기 화면에서는 AI 챗봇이 작동하지 않습니다'); }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (r.status === 401) { put('hb-ai-code', null); throw new Error('AI 이용 코드가 맞지 않습니다. 다시 넣어 주세요.'); }
+        if (r.status === 401) { put('hb-ai-code', null); put('hb-ai-code-ok', null); throw new Error('AI 이용 코드가 맞지 않습니다. 다시 넣어 주세요.'); }
         if (!r.ok) throw new Error(j.error || ('AI 서버 오류 (' + r.status + ')'));
         return j;
       });
@@ -248,7 +310,7 @@
         (code ? '' : '<p class="helper-cite">다음 질문부터는 편람 도우미로 답합니다. 위쪽 \'AI 챗봇\'을 누르면 다시 시도합니다.</p>');
       if (!code) { aiDown = true; setMode('search', true); }
       var f = wait.querySelector('[data-code]');
-      if (f) f.addEventListener('submit', function (e) { e.preventDefault(); var v = f.querySelector('input').value.trim(); if (!v) return; put('hb-ai-code', v); f.outerHTML = '<p class="helper-ok">코드를 저장했습니다. 다시 질문해 주세요.</p>'; });
+      if (f) bindCode(f, function (html) { f.outerHTML = html.replace('</p>', ' 다시 질문해 주세요.</p>'); $q.focus(); });
     }).then(function () { busy = false; show(wait); });
   }
 
@@ -306,7 +368,7 @@
       .catch(function () { throw new Error('AI 서버에 연결하지 못했습니다. 미리보기 화면에서는 사용량을 볼 수 없습니다.'); })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
-          if (r.status === 401) { put('hb-ai-code', null); throw new Error('AI 이용 코드가 맞지 않습니다. 다시 넣어 주세요.'); }
+          if (r.status === 401) { put('hb-ai-code', null); put('hb-ai-code-ok', null); throw new Error('AI 이용 코드가 맞지 않습니다. 다시 넣어 주세요.'); }
           if (!r.ok) throw new Error(j.error || ('AI 서버 오류 (' + r.status + ')'));
           return j;
         });
@@ -316,19 +378,18 @@
   function consoleLink() {
     return '<a class="admin-link" href="' + CONSOLE_BILLING + '" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>실제 충전 잔액 보기<small>새 창 · Anthropic Console 결제(Billing) 화면</small></a>';
   }
-  function loadUsage(extra, note) {
+  function loadUsage(extra, note, codeNote) {
     var body = document.getElementById('tokBody'); if (!body) return;
     var cfg = aiCfg();
     if (!cfg.endpoint) { body.innerHTML = '<p class="admin-help">AI 서버가 아직 연결되지 않았습니다.</p>'; return; }
     if (cfg.accessCode && !get('hb-ai-code')) {
       body.innerHTML = '<p class="admin-help">사용량을 보려면 AI 이용 코드를 먼저 넣어 주세요.</p>' + codeForm();
-      var f = body.querySelector('[data-code]');
-      f.addEventListener('submit', function (e) { e.preventDefault(); var v = f.querySelector('input').value.trim(); if (!v) return; put('hb-ai-code', v); loadUsage(); });
+      bindCode(body.querySelector('[data-code]'), function (html, ok) { loadUsage(null, null, html); });
       return;
     }
     if (!extra) body.innerHTML = '<p class="tok-msg">사용량을 불러오는 중…</p>';
-    usageCall(extra).then(function (u) { renderUsage(u, note); }, function (err) {
-      if (extra) { var m = document.getElementById('limMsg'); if (m) { m.textContent = err.message; m.className = 'tok-msg bad'; } var b = body.querySelector('[data-lim-save]'); if (b) b.disabled = false; return; }
+    usageCall(extra).then(function (u) { renderUsage(u, note, codeNote); }, function (err) {
+      if (extra) { var m = document.getElementById('limMsg'); if (m) { m.textContent = err.message + (/관리자 코드가 맞지/.test(err.message) ? ' 눈 모양 버튼으로 입력한 내용을 확인하고, 잊었다면 \'관리자 코드를 잊었나요?\'를 펼쳐 보세요.' : ''); m.className = 'tok-msg bad'; } var b = body.querySelector('[data-lim-save]'); if (b) b.disabled = false; return; }
       body.innerHTML = '<p class="tok-msg bad">' + esc(err.message) + '</p>' + consoleLink();
       if (!get('hb-ai-code') && cfg.accessCode) loadUsage();
     });
@@ -401,7 +462,21 @@
         : '<dt>사용 가능</dt><dd>월 한도가 없어 계산하지 않음</dd>') +
       '</dl>';
   }
-  function renderUsage(u, note) {
+  /* 이 기기에 저장된 AI 이용 코드 상태와 '다시 넣기·지우기' */
+  function codeRow(codeNote) {
+    return '<div class="tok-code" id="tokCode">' + (codeNote || '') +
+      '<p class="admin-help"><b>AI 이용 코드</b> · 이 기기에 저장됨' + (get('hb-ai-code-ok') ? ' <span class="helper-ok">✓ 확인됨</span>' : '') + '</p>' +
+      '<div class="admin-row"><button type="button" class="lock-btn ghost sm" data-code-re>코드 다시 넣기</button><button type="button" class="lock-btn ghost sm" data-code-del>코드 지우기</button></div></div>';
+  }
+  function bindCodeRow(body) {
+    var box = body.querySelector('#tokCode'); if (!box) return;
+    box.querySelector('[data-code-re]').addEventListener('click', function () {
+      box.innerHTML = codeForm(); var f = box.querySelector('[data-code]');
+      bindCode(f, function (html) { loadUsage(null, null, html); }); f.querySelector('input').focus();
+    });
+    box.querySelector('[data-code-del]').addEventListener('click', function () { put('hb-ai-code', null); put('hb-ai-code-ok', null); loadUsage(); });
+  }
+  function renderUsage(u, note, codeNote) {
     var body = document.getElementById('tokBody'); if (!body) return;
     lastUsage = u;
     var c = u.cur || {}, p = u.prev || {}, tot = (c.in || 0) + (c.out || 0), lim = u.limit || 0;
@@ -427,12 +502,13 @@
       '<p class="admin-help">한국 시간 기준 달마다 새로 셉니다. 사용 가능량은 이번 달 남은 양을 남은 기간에 고르게 나눈 추정치입니다. 한도에 닿으면 AI 챗봇은 다음 달 1일까지 쉬고 편람 도우미(검색형)로 답합니다. 비용은 ' + esc(u.model || '') + ' 요금과 환율 ' + num(u.krw) + '원으로 계산한 어림값입니다.</p>' +
       '<form class="admin-pw" id="limForm" autocomplete="off"><b>월 한도 바꾸기</b>' +
         '<label class="admin-field"><span>월 한도 <small>토큰 · 0이면 한도 없음</small></span><input type="number" min="0" step="100000" id="limVal" class="lock-input" value="' + lim + '" inputmode="numeric"></label>' +
-        '<label class="admin-field"><span>관리자 코드 <small>AI 이용 코드와 다름 · 저장하지 않음</small></span><input type="password" id="limAdmin" class="lock-input" autocomplete="off"></label>' +
+        '<label class="admin-field"><span>관리자 코드 <small>AI 이용 코드와 다름 · 저장하지 않음</small></span><span class="helper-pw"><input type="password" id="limAdmin" class="lock-input" autocomplete="off" spellcheck="false" autocapitalize="off">' + eyeBtn() + '</span></label>' +
         '<button type="submit" class="lock-btn" data-lim-save' + (u.adminCode ? '' : ' disabled') + '>한도 저장</button>' +
         (u.adminCode ? '' : '<p class="admin-help">Worker 에 관리자 코드(ADMIN_CODE)가 아직 없어 한도를 바꿀 수 없습니다.</p>') +
-      '</form><p class="tok-msg' + (note ? ' ok' : '') + '" id="limMsg" role="status" aria-live="polite">' + (note ? esc(note) : '') + '</p>' +
+      forgotHelp('admin') + '</form><p class="tok-msg' + (note ? ' ok' : '') + '" id="limMsg" role="status" aria-live="polite">' + (note ? esc(note) : '') + '</p>' +
       '<div class="admin-row"><button type="button" class="lock-btn ghost sm" data-tok-reload>새로 고침</button></div>' +
-      consoleLink();
+      consoleLink() + (aiCfg().accessCode ? codeRow(codeNote) : '');
+    bindCodeRow(body); bindEyes(body);
     body.querySelectorAll('[data-unit]').forEach(function (b) {
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-unit'); put('hb-tok-unit', v);
