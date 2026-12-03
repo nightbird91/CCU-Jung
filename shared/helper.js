@@ -127,7 +127,7 @@
     mode = aiOn() && get('hb-helper-mode') !== 'search' ? 'ai' : 'search';   // AI 답변을 켜 두면 AI 먼저
     $panel.innerHTML =
       '<div class="helper-head"><b class="helper-title">' + face('search') + '</b>' +
-      (both ? '<div class="helper-mode" role="group" aria-label="답변 방식"><button type="button" data-mode="search">' + ICON + '검색형</button><button type="button" data-mode="ai">' + AI_ICON + 'AI 답변</button></div>' : '') +
+      (both ? '<div class="helper-mode" role="group" aria-label="답변 방식"><button type="button" data-mode="search">' + ICON + '검색형</button><button type="button" data-mode="ai">' + AI_ICON + 'AI 챗봇</button></div>' : '') +
       '<button type="button" class="helper-x" aria-label="닫기">' + CLOSE + '</button></div>' +
       '<div class="helper-log" aria-live="polite"></div>' +
       '<p class="helper-note">편람 원문이 우선합니다. 도우미의 답은 찾아보기를 돕는 참고용입니다.</p>' +
@@ -169,7 +169,7 @@
     add('bot', '<p>' + esc(t) + '</p>' + (ex ? '<div class="helper-exs">' + ex + '</div>' : '') + (mode === 'ai' ? aiSetupNote() : ''));
   }
   function aiSetupNote() {
-    if (!aiCfg().endpoint) return '<p class="helper-warn">AI 답변 서버가 아직 연결되지 않아, 질문하시면 검색형으로 편람 대목을 찾아 드립니다.</p>';
+    if (!aiCfg().endpoint) return '<p class="helper-warn">AI 챗봇 서버가 아직 연결되지 않아, 질문하시면 검색형으로 편람 대목을 찾아 드립니다.</p>';
     if (aiCfg().accessCode && !get('hb-ai-code')) return codeForm();
     return '';
   }
@@ -208,7 +208,7 @@
 
   /* ---------- AI 답변 (내부용) ----------
      AI 답변을 받지 못하면(서버 미연결·연결 실패·오류) 자동으로 검색형 결과를 보여 줍니다. */
-  var FALLBACK = 'AI 답변을 받지 못해 검색 결과를 보여 드립니다.';
+  var FALLBACK = 'AI 챗봇이 답하지 못해 검색 결과를 보여 드립니다.';
   function fallbackHtml(res, ts, why) {
     return '<p class="helper-warn">' + FALLBACK + (why ? ' (' + esc(why) + ')' : '') + '</p>' +
       (res.length ? '<p>관련 대목 ' + res.length + '곳을 찾았습니다. 원문을 그대로 옮겼습니다.</p>' + res.map(function (g) { return srcCard(g, ts); }).join('')
@@ -227,7 +227,7 @@
     fetch(cfg.endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: q, site: C.site.title || '', passages: passages, code: get('hb-ai-code') || '' })
-    }).catch(function () { throw new Error('AI 서버 연결 실패: 인터넷 연결을 확인해 주세요. 미리보기 화면에서는 AI 답변이 작동하지 않습니다'); }).then(function (r) {
+    }).catch(function () { throw new Error('AI 서버 연결 실패: 인터넷 연결을 확인해 주세요. 미리보기 화면에서는 AI 챗봇이 작동하지 않습니다'); }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 401) { put('hb-ai-code', null); throw new Error('AI 이용 코드가 맞지 않습니다. 다시 넣어 주세요.'); }
         if (!r.ok) throw new Error(j.error || ('AI 서버 오류 (' + r.status + ')'));
@@ -251,17 +251,17 @@
   function settingsUI() {
     var anchor = document.getElementById('themeBox'); if (!anchor || document.getElementById('helperBox')) return;
     var rows = [['helper', '도우미 버튼', '편람 원문을 찾아 보여 줌']];
-    if (hasAI()) rows.push(['aiChat', 'AI 답변', '안 되면 검색형으로 자동 전환']);
+    if (hasAI()) rows.push(['aiChat', 'AI 챗봇', '안 되면 검색형으로 자동 전환']);
     var box = document.createElement('details');
     box.className = 'settings-theme settings-helper'; box.id = 'helperBox';
     box.innerHTML = '<summary><span>' + esc(H.name || (C.site.helper || {}).name || '편람 도우미') + '</span><b id="helperCur"></b>' +
       '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></summary>' +
       rows.map(function (r) {
-        return '<div class="helper-set"><span id="hs-' + r[0] + '">' + (r[0] === 'aiChat' ? AI_ICON : ICON) + esc(r[1]) + '<small>' + esc(r[2]) + '</small></span>' +
+        return '<div class="helper-set"><span id="hs-' + r[0] + '">' + (r[0] === 'aiChat' ? AI_ICON : ICON) + '<b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></span>' +
           '<div class="theme-seg seg-2" role="group" aria-labelledby="hs-' + r[0] + '">' +
           '<button type="button" data-feat="' + r[0] + '" data-val="on">켬</button><button type="button" data-feat="' + r[0] + '" data-val="off">끔</button></div></div>';
       }).join('') +
-      '<p class="helper-set-note">도우미 버튼을 끄면 오른쪽 아래 버튼이 사라집니다.' + (hasAI() ? ' AI 답변은 도우미 버튼이 켜져 있을 때만 고를 수 있습니다.' : '') + '</p>';
+      '<p class="helper-set-note">도우미 버튼을 끄면 오른쪽 아래 버튼이 사라집니다.' + (hasAI() ? ' AI 챗봇은 도우미 버튼이 켜져 있을 때만 고를 수 있습니다.' : '') + '</p>';
     anchor.parentNode.insertBefore(box, anchor.nextSibling);
     box.querySelectorAll('[data-feat]').forEach(function (b) {
       b.addEventListener('click', function () { put(FEAT[b.getAttribute('data-feat')], b.getAttribute('data-val')); syncSettings(); refresh(); });
@@ -276,7 +276,7 @@
       b.disabled = f === 'aiChat' && !pick('helper');
     });
     var s = searchOn(), a = aiOn();
-    document.getElementById('helperCur').textContent = !s ? '끔' : !hasAI() ? '켬' : a ? 'AI 답변' : '검색형';
+    document.getElementById('helperCur').textContent = !s ? '끔' : !hasAI() ? '켬' : a ? 'AI 챗봇' : '검색형';
   }
 
   C.ready.then(function () { settingsUI(); refresh(); });

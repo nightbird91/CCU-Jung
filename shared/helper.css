@@ -109,3 +109,8 @@ body.helper-open .helper-fab { display: none; }
 .helper-mode button { display: inline-flex; align-items: center; gap: 4px; }
 .helper-mode button svg { width: 14px; height: 14px; flex: none; }
 .settings-helper .helper-set > span svg { width: 15px; height: 15px; flex: none; align-self: center; color: var(--dept); }
+
+/* 설정창 항목: 이름은 한 줄, 설명은 아래 줄 (휴대폰 폭에서 이름이 끊기지 않게) */
+.settings-helper .helper-set > span { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 6px; row-gap: 0; }
+.settings-helper .helper-set > span b { white-space: nowrap; font-weight: 600; }
+.settings-helper .helper-set > span small { grid-column: 1 / -1; line-height: 1.4; }
