@@ -101,4 +101,11 @@ body.helper-open .helper-fab { display: none; }
 .settings-helper .helper-set > span small { font-size: var(--fs-xs); font-weight: 400; color: var(--text-3); }
 .theme-seg.seg-2 { grid-template-columns: repeat(2, 1fr); }
 .theme-seg.seg-2 button { min-height: 36px; }
+.theme-seg.seg-2 button:disabled { opacity: .45; cursor: not-allowed; }
 .settings-helper .helper-set-note { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); color: var(--text-3); }
+
+/* 답변 방식별 아이콘: 검색형(책·돋보기) / AI 챗봇(말풍선·반짝임) */
+.helper-head > b span { display: inline; }
+.helper-mode button { display: inline-flex; align-items: center; gap: 4px; }
+.helper-mode button svg { width: 14px; height: 14px; flex: none; }
+.settings-helper .helper-set > span svg { width: 15px; height: 15px; flex: none; align-self: center; color: var(--dept); }
