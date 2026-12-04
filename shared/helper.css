@@ -173,3 +173,14 @@ body.helper-open .helper-fab { display: none; }
 .tok-col:last-of-type em { left: auto; right: 0; transform: none; }
 .tok-legend { margin: 0; font-size: var(--fs-2xs); color: var(--text-3); }
 .tok-legend i { display: inline-block; width: 14px; margin: 0 4px 2px 0; border-top: 1.5px dashed var(--minus); vertical-align: middle; }
+
+/* 토큰 관리 '관리자 설정': AI 모델 고르기 (내부용) */
+#limForm > b small { margin-left: 4px; font-size: var(--fs-2xs); font-weight: 500; color: var(--text-3); }
+.tok-models { display: grid; gap: var(--sp-1); }
+.tok-model-seg button { min-height: 52px; gap: 1px; white-space: normal; text-align: center; }
+.tok-model-seg button span { font-size: var(--fs-sm); font-weight: inherit; white-space: nowrap; }
+.tok-model-seg button small { font-size: 10px; font-weight: 500; opacity: .85; line-height: 1.25; }
+.tok-model-note { margin: 2px 0 0; line-height: 1.55; }
+.tok-model-note .helper-ok, .tok-model-note .tok-pending { font-size: var(--fs-2xs); white-space: nowrap; }
+.tok-pending { color: var(--minus); font-weight: 700; }
+.theme-seg.tok-model-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 설정창이 좁아 2×2 */

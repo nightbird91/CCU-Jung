@@ -476,6 +476,27 @@
     });
     box.querySelector('[data-code-del]').addEventListener('click', function () { put('hb-ai-code', null); put('hb-ai-code-ok', null); loadUsage(); });
   }
+  /* AI 모델 고르기 (관리자 코드로 저장). 질문당 비용은 이번 달 평균 토큰 수(없으면 입력 3,000·출력 400 가정)로 어림 */
+  function modelName(u, id) { var x = (u.models || []).filter(function (m) { return m.id === id; })[0]; return x ? x.name : id; }
+  function perQuestion(u, x) {
+    var c = u.cur || {}, n = c.n || 0, i = n ? c.in / n : 3000, o = n ? c.out / n : 400, p = x.price || [0, 0];
+    var won = (i * p[0] + o * p[1]) / 1e6 * (u.krw || 1450);
+    return won < 1 ? '질문당 1원 미만' : '질문당 약 ' + (won < 10 ? Math.round(won * 10) / 10 : num(won)) + '원';
+  }
+  function modelNote(u, id) {
+    var x = (u.models || []).filter(function (m) { return m.id === id; })[0]; if (!x) return '';
+    return '<b>' + esc(x.name) + '</b> · ' + esc(x.note) + ' · 100만 토큰당 입력 $' + x.price[0] + ' / 출력 $' + x.price[1] +
+      (id === u.model ? ' <span class="helper-ok">지금 쓰는 모델</span>' : ' <span class="tok-pending">저장하면 바로 바뀜</span>');
+  }
+  function modelPicker(u) {
+    var ms = u.models || [];
+    if (!ms.length) return '<div class="admin-field"><span>AI 모델</span><p class="admin-help">지금 모델: ' + esc(u.model || '') + '. 모델을 고르려면 Cloudflare 에 새 worker.js 를 붙여 넣어 주세요(설치 안내 7단계).</p></div>';
+    return '<div class="admin-field tok-models"><span>AI 모델 <small>모든 담당자에게 함께 적용</small></span>' +
+      '<div class="theme-seg seg-4 tok-model-seg" role="group" aria-label="AI 모델">' +
+      ms.map(function (x) {
+        return '<button type="button" data-model="' + esc(x.id) + '" aria-pressed="' + (x.id === u.model) + '"><span>' + esc(x.name) + '</span><small>' + esc(perQuestion(u, x)) + '</small></button>';
+      }).join('') + '</div><p class="admin-help tok-model-note" id="modelNote">' + modelNote(u, u.model) + '</p></div>';
+  }
   function renderUsage(u, note, codeNote) {
     var body = document.getElementById('tokBody'); if (!body) return;
     lastUsage = u;
@@ -485,8 +506,10 @@
     var won = function (usd) { return Math.round((usd || 0) * (u.krw || 1450)); };
     var perTok = tot ? (c.usd || 0) / tot : 5 / 1e6;                  // 토큰당 평균 단가(사용 이력이 없으면 입력:출력 15:1 가정)
     var unit = get('hb-tok-unit') || 'day'; if (!UNITS.some(function (x) { return x[0] === unit; })) unit = 'day';
+    var models = u.models || [], curModel = models.filter(function (x) { return x.id === u.model; })[0];
+    var mName = curModel ? curModel.name : (u.model || '');
     var cur = document.getElementById('tokCur');
-    if (cur) cur.textContent = lim ? '이번 달 ' + pct + '% 사용' : '이번 달 ' + num(tot) + ' 토큰';
+    if (cur) cur.textContent = (lim ? '이번 달 ' + pct + '% 사용' : '이번 달 ' + num(tot) + ' 토큰') + (mName ? ' · ' + mName : '');
     body.innerHTML =
       (u.kv ? '' : '<p class="tok-msg bad">Worker 에 사용량 저장소(USAGE)가 아직 연결되지 않아 사용량을 모으지 못하고 있습니다. 설치 안내 6단계를 확인해 주세요.</p>') +
       '<div class="tok-meter' + (lim && pct >= 90 ? ' hot' : '') + '">' +
@@ -499,12 +522,13 @@
       '<div class="theme-seg seg-4 tok-units" role="group" aria-label="보기 단위">' +
         UNITS.map(function (x) { return '<button type="button" data-unit="' + x[0] + '" aria-pressed="' + (x[0] === unit) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="tok-view" id="tokView">' + unitView(u, unit) + '</div>' +
-      '<p class="admin-help">한국 시간 기준 달마다 새로 셉니다. 사용 가능량은 이번 달 남은 양을 남은 기간에 고르게 나눈 추정치입니다. 한도에 닿으면 AI 챗봇은 다음 달 1일까지 쉬고 편람 도우미(검색형)로 답합니다. 비용은 ' + esc(u.model || '') + ' 요금과 환율 ' + num(u.krw) + '원으로 계산한 어림값입니다.</p>' +
-      '<form class="admin-pw" id="limForm" autocomplete="off"><b>월 한도 바꾸기</b>' +
+      '<p class="admin-help">한국 시간 기준 달마다 새로 셉니다. 사용 가능량은 이번 달 남은 양을 남은 기간에 고르게 나눈 추정치입니다. 한도에 닿으면 AI 챗봇은 다음 달 1일까지 쉬고 편람 도우미(검색형)로 답합니다. 비용은 답한 모델별 요금과 환율 ' + num(u.krw) + '원으로 계산한 어림값입니다.</p>' +
+      '<form class="admin-pw" id="limForm" autocomplete="off"><b>관리자 설정 <small>AI 모델 · 월 한도</small></b>' +
+        modelPicker(u) +
         '<label class="admin-field"><span>월 한도 <small>토큰 · 0이면 한도 없음</small></span><input type="number" min="0" step="100000" id="limVal" class="lock-input" value="' + lim + '" inputmode="numeric"></label>' +
         '<label class="admin-field"><span>관리자 코드 <small>AI 이용 코드와 다름 · 저장하지 않음</small></span><span class="helper-pw"><input type="password" id="limAdmin" class="lock-input" autocomplete="off" spellcheck="false" autocapitalize="off">' + eyeBtn() + '</span></label>' +
-        '<button type="submit" class="lock-btn" data-lim-save' + (u.adminCode ? '' : ' disabled') + '>한도 저장</button>' +
-        (u.adminCode ? '' : '<p class="admin-help">Worker 에 관리자 코드(ADMIN_CODE)가 아직 없어 한도를 바꿀 수 없습니다.</p>') +
+        '<button type="submit" class="lock-btn" data-lim-save' + (u.adminCode ? '' : ' disabled') + '>저장</button>' +
+        (u.adminCode ? '' : '<p class="admin-help">Worker 에 관리자 코드(ADMIN_CODE)가 아직 없어 모델과 한도를 바꿀 수 없습니다.</p>') +
       forgotHelp('admin') + '</form><p class="tok-msg' + (note ? ' ok' : '') + '" id="limMsg" role="status" aria-live="polite">' + (note ? esc(note) : '') + '</p>' +
       '<div class="admin-row"><button type="button" class="lock-btn ghost sm" data-tok-reload>새로 고침</button></div>' +
       consoleLink() + (aiCfg().accessCode ? codeRow(codeNote) : '');
@@ -517,14 +541,30 @@
       });
     });
     body.querySelector('[data-tok-reload]').addEventListener('click', function () { loadUsage(); });
+    body.querySelectorAll('[data-model]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        body.querySelectorAll('[data-model]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+        var n = document.getElementById('modelNote'); if (n) n.innerHTML = modelNote(u, b.getAttribute('data-model'));
+      });
+    });
     var f = document.getElementById('limForm');
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var v = parseInt(document.getElementById('limVal').value, 10), a = document.getElementById('limAdmin').value.trim(), m = document.getElementById('limMsg');
+      var pick = body.querySelector('[data-model][aria-pressed="true"]'), mv = pick ? pick.getAttribute('data-model') : u.model;
+      var jobs = [], said = [];
+      if (models.length && mv !== u.model) { jobs.push({ action: 'setModel', admin: a, model: mv }); said.push('AI 모델을 ' + modelName(u, mv) + '로'); }
+      if (v !== lim) { jobs.push({ action: 'setLimit', admin: a, limit: v }); said.push(v ? '월 한도를 ' + num(v) + ' 토큰으로' : '월 한도를 없음으로'); }
       if (!(v >= 0)) { m.textContent = '한도는 0 이상의 숫자로 넣어 주세요.'; m.className = 'tok-msg bad'; return; }
+      if (!jobs.length) { m.textContent = '바뀐 내용이 없습니다. 모델이나 한도를 고친 뒤 저장해 주세요.'; m.className = 'tok-msg'; return; }
       if (!a) { m.textContent = '관리자 코드를 넣어 주세요.'; m.className = 'tok-msg bad'; return; }
       f.querySelector('[data-lim-save]').disabled = true; m.textContent = '저장 중…'; m.className = 'tok-msg';
-      loadUsage({ action: 'setLimit', admin: a, limit: v }, v ? '월 한도를 ' + num(v) + ' 토큰으로 저장했습니다.' : '월 한도를 없앴습니다.');
+      var chain = Promise.resolve(null);
+      jobs.forEach(function (j) { chain = chain.then(function () { return usageCall(j); }); });
+      chain.then(function (nu) { renderUsage(nu, said.join(', ') + ' 저장했습니다.'); }, function (err) {
+        m.textContent = err.message + (/관리자 코드가 맞지/.test(err.message) ? ' 눈 모양 버튼으로 입력한 내용을 확인하고, 잊었다면 \'관리자 코드를 잊었나요?\'를 펼쳐 보세요.' : '');
+        m.className = 'tok-msg bad'; f.querySelector('[data-lim-save]').disabled = false;
+      });
     });
   }
 
