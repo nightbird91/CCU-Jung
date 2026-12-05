@@ -979,8 +979,9 @@
     ys.innerHTML = opts; ks.value = OUR.kind;
   }
   function useHandbook(h) {
-    return Promise.all([loadJSON(h.data), h.qa ? loadJSON(h.qa).catch(function () { return null; }) : Promise.resolve(null)]).then(function (r) {
-      HB = h; Y = h.year || parseInt(h.id, 10); DATA = r[0]; QA = r[1];
+    return Promise.all([loadJSON(h.data), h.qa ? loadJSON(h.qa).catch(function () { return null; }) : Promise.resolve(null),
+      h.briefing ? loadJSON(h.briefing).catch(function () { return null; }) : Promise.resolve(null)]).then(function (r) {
+      HB = h; Y = h.year || parseInt(h.id, 10); DATA = r[0]; QA = r[1]; BRIEF = r[2];
       try { localStorage.setItem('acc-hb', h.id); } catch (e) {}
       state.filter = '전체';
       buildIndex(); makeQaNote();
@@ -1017,7 +1018,13 @@
     if (h && h !== HB) { showLoading(h.name + '을(를) 불러오는 중입니다'); useHandbook(h).catch(fail); }
   });
   /* 편람 도우미(../shared/helper.js)가 찾아볼 문서 목록: 검색 화면과 같은 대목(편람·설명회 해설·백문백답)을 출처와 함께 넘김 */
+  var BRIEF = null;   // 설명회 자료 쪽별 글자(data/briefing-YYYY.json, 도우미·AI 챗봇 자료로만 씀)
+  function briefHref(n) { return (n >= 22 && n <= 23) || n >= 41 ? '#/changes' : n >= 12 && n <= 39 ? '#/process' : '#/guide'; }
   function helperDocs() {
+    var slides = BRIEF ? BRIEF.slides.map(function (s) {
+      return { id: 'brief-s' + s.n, title: '설명회 ' + s.n + '쪽 ' + s.title, label: '설명회 ' + s.n + '쪽', where: '설명회 자료', text: s.text, href: briefHref(s.n), kind: 'brief',
+        cite: Y + ' 설명회 자료 · ' + s.n + '쪽 ' + s.title + ' (' + BRIEF.meta.title + ')' };
+    }) : [];
     return searchDocs().map(function (x) {
       if (x.qa) {
         var q = x.qa;
@@ -1027,7 +1034,7 @@
       var e = x.e, brief = x.where === '설명회 해설';
       return { id: e.id, title: e.id + ' ' + short(e), label: '평가요소 ' + e.id, where: x.where, text: x.text, href: '#/e/' + e.id, kind: brief ? 'brief' : 'hb',
         cite: (brief ? Y + ' 설명회 자료 · ' : DATA.meta.title + ' · ') + e._area._n + '영역 ' + e._crit.id + ' ' + e._crit.name + ' · 평가요소 ' + e.id + (e.page && !brief ? ' · 편람 ' + e.page + '쪽' : '') };
-    });
+    }).concat(slides);
   }
   function boot() {
     showLoading();

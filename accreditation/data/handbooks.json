@@ -11,6 +11,7 @@
     "fullPdf": "handbook.pdf",
     "fullPages": 458,
     "pages": "pages/",
-    "pageOffset": 4
+    "pageOffset": 4,
+    "briefing": "data/briefing-2027.json"
   }
 ]
