@@ -524,7 +524,7 @@
         UNITS.map(function (x) { return '<button type="button" data-unit="' + x[0] + '" aria-pressed="' + (x[0] === unit) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="tok-view" id="tokView">' + unitView(u, unit) + '</div>' +
       '<p class="admin-help">한국 시간 기준 달마다 새로 셉니다. 사용 가능량은 이번 달 남은 양을 남은 기간에 고르게 나눈 추정치입니다. 한도에 닿으면 AI 챗봇은 다음 달 1일까지 쉬고 편람 도우미(검색형)로 답합니다. 비용은 답한 모델별 요금과 환율 ' + num(u.krw) + '원으로 계산한 어림값입니다.</p>' +
-      '<form class="admin-pw" id="limForm" autocomplete="off"><b>관리자 설정 <small>AI 모델 · 월 한도</small></b>' +
+      '<form class="admin-pw" id="limForm" autocomplete="off"><b>AI 챗봇 관리자 <small>AI 모델 · 월 한도</small></b>' +
         modelPicker(u) +
         '<label class="admin-field"><span>월 한도 <small>토큰 · 0이면 한도 없음</small></span><input type="number" min="0" step="100000" id="limVal" class="lock-input" value="' + lim + '" inputmode="numeric"></label>' +
         '<div class="admin-field adm-code"><label for="limAdmin">관리자 코드 <small>AI 이용 코드와 다름 · 저장하지 않음</small></label>' +
