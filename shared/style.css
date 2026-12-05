@@ -917,6 +917,20 @@ ul.plain li:last-child { border-bottom: 0; }
 .settings-admin > summary .caret { width: 16px; height: 16px; margin-left: auto; transition: transform .2s; }
 .settings-admin[open] > summary .caret { transform: rotate(90deg); }
 .settings-device > summary small { font-size: var(--fs-2xs); font-weight: 500; color: var(--text-3); }
+/* 설정창 접힘 상자(내 기기 설정·관리자 설정·토큰 관리): 상자마다 산뜻한 색 하나(--box-c).
+   접힘: 이름 앞 색 점. 펼침: 색 테두리 상자 + 연한 색 머리 띠 + 왼쪽 강조선 → 어디까지가 그 설정인지 한눈에 */
+.settings-admin { --box-c: #3b82f6; }
+.settings-device { --box-c: #0ea5e9; }       /* 내 기기 설정: 하늘색 */
+#adminBox { --box-c: #8b5cf6; }              /* 관리자 설정: 보라 */
+.settings-admin > summary::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--box-c); }
+.settings-admin > summary > span, .settings-admin > summary > b { white-space: nowrap; }
+.settings-admin > summary:hover { color: var(--text); }
+.settings-admin[open] { margin-bottom: var(--sp-3); padding: 0 var(--sp-3) var(--sp-3); border: 1px solid color-mix(in srgb, var(--box-c) 45%, var(--pop-line)); border-left: 4px solid var(--box-c); border-radius: var(--r-sm); background: color-mix(in srgb, var(--box-c) 3%, var(--pop-bg, var(--surface))); box-shadow: 0 2px 8px color-mix(in srgb, var(--box-c) 14%, transparent); }
+.settings-admin[open] > summary { margin: 0 calc(-1 * var(--sp-3)); padding: 0 var(--sp-3); min-height: 40px; border-bottom: 1px solid color-mix(in srgb, var(--box-c) 30%, var(--pop-line)); border-radius: var(--r-xs) var(--r-xs) 0 0; background: color-mix(in srgb, var(--box-c) 13%, var(--pop-bg, var(--surface))); color: var(--text); }
+.settings-admin[open] > summary small { color: var(--text-2); }
+.settings-admin[open] > summary .caret { color: var(--box-c); }
+.settings-admin[open] > .admin-body { padding-top: var(--sp-3); }
+.settings-admin[open] > .device-body { margin-top: var(--sp-3); padding: 0; border-left: 0; }
 /* 내 기기 설정: 화면 바탕·편람 도우미(내부용은 보기 방식 포함)를 한 블록으로, 기본은 접힘 */
 .device-body { margin-top: var(--sp-2); padding: var(--sp-1) 0 var(--sp-1) var(--sp-3); border-left: 2px solid var(--pop-line); }
 .device-body > :last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
