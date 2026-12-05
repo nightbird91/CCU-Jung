@@ -184,3 +184,18 @@ body.helper-open .helper-fab { display: none; }
 .tok-model-note .helper-ok, .tok-model-note .tok-pending { font-size: var(--fs-2xs); white-space: nowrap; }
 .tok-pending { color: var(--minus); font-weight: 700; }
 .theme-seg.tok-model-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* 설정창이 좁아 2×2 */
+
+/* 관리자 코드: 코드 확인 버튼, 맞음·틀림·잠김 표시 */
+.adm-code > label { display: block; }
+.adm-row { display: flex; gap: 6px; align-items: center; }
+#limForm .adm-row .helper-pw { flex: 1 1 auto; }
+.adm-row .lock-btn { flex: 0 0 auto; white-space: nowrap; }
+.adm-msg { margin: 4px 0 0 !important; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); line-height: 1.55; }
+.adm-msg:empty { display: none; }
+.adm-msg.ok { color: var(--action); }
+.adm-msg.bad, .adm-msg.lock { color: var(--minus); }
+.adm-msg.lock { padding: 6px 8px; border-radius: var(--r-md); background: color-mix(in srgb, var(--minus) 8%, transparent); }
+.adm-code.is-ok input { border-color: var(--action); }
+.adm-code.is-bad input { border-color: var(--minus); }
+.adm-code input:disabled { opacity: .55; cursor: not-allowed; }
+.adm-row .lock-btn:disabled { opacity: .5; cursor: not-allowed; }

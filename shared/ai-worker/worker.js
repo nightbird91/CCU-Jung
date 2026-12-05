@@ -11,6 +11,7 @@
      MODEL              (변수, 선택)  처음 모델. 기본값 claude-opus-5-5. 사이트 '토큰 관리'에서 관리자 코드로 고르면 그 모델이 우선
      EFFORT             (변수, 선택)  low | medium | high. 기본값 low (짧은 정리 답변에 충분하고 비용이 적음)
      ADMIN_CODE         (비밀, 권장)  '토큰 관리'에서 AI 모델·월 한도를 바꿀 때 넣는 관리자 코드 (ACCESS_CODE 와 다르게)
+                                    5번 연속 틀리면 그 접속(IP)은 5분 동안 잠김 (KV USAGE 가 있어야 서버 쪽 잠금이 작동)
      MONTHLY_TOKEN_LIMIT (변수, 선택) 월 토큰 한도 처음 값. 사이트 '토큰 관리'에서 바꾸면 그 값이 우선. 0 이면 한도 없음
      KRW_PER_USD        (변수, 선택)  예상 비용(원) 계산용 환율. 기본값 1450
 
@@ -103,6 +104,31 @@ async function usageReport(env) {
     models: MODELS.map((x) => ({ id: x.id, name: x.name, note: x.note, price: PRICE[x.id] })) };
 }
 
+/* ---------- 관리자 코드 확인과 잠금: 같은 접속(IP)에서 5번 연속 틀리면 5분 동안 확인하지 않음 ---------- */
+const ADMIN_MAX_FAIL = 5, ADMIN_LOCK_MS = 5 * 60e3;
+function waitMsg(sec) { const m = Math.floor(sec / 60), s = sec % 60; return (m ? m + '분 ' : '') + (s ? s + '초' : (m ? '' : '0초')); }
+async function adminGate(env, request, h, code) {   // 맞으면 null, 아니면 돌려줄 응답
+  if (!env.ADMIN_CODE) return json({ error: 'Worker 에 관리자 코드(ADMIN_CODE)가 아직 없습니다. Cloudflare 에서 먼저 넣어 주세요.' }, 403, h);
+  const key = 'af:' + (request.headers.get('CF-Connecting-IP') || 'unknown'), now = Date.now();
+  const st = env.USAGE ? Object.assign({ n: 0, until: 0 }, await env.USAGE.get(key, 'json')) : null;
+  if (st && st.until > now) {
+    const wait = Math.ceil((st.until - now) / 1000);
+    return json({ error: '관리자 코드를 ' + ADMIN_MAX_FAIL + '번 연속 잘못 넣어 잠겼습니다. ' + waitMsg(wait) + ' 뒤에 다시 넣어 주세요.', locked: true, wait }, 429, h);
+  }
+  if (String(code || '') !== env.ADMIN_CODE) {
+    if (!st) return json({ error: '관리자 코드가 맞지 않습니다.' }, 403, h);
+    st.n += 1;
+    if (st.n >= ADMIN_MAX_FAIL) {
+      await env.USAGE.put(key, JSON.stringify({ n: 0, until: now + ADMIN_LOCK_MS }), { expirationTtl: 900 });
+      return json({ error: '관리자 코드를 ' + ADMIN_MAX_FAIL + '번 연속 잘못 넣어 잠겼습니다. 5분 뒤에 다시 넣어 주세요.', locked: true, wait: ADMIN_LOCK_MS / 1000 }, 429, h);
+    }
+    await env.USAGE.put(key, JSON.stringify({ n: st.n, until: 0 }), { expirationTtl: 3600 });
+    return json({ error: '관리자 코드가 맞지 않습니다.', left: ADMIN_MAX_FAIL - st.n }, 403, h);
+  }
+  if (st && (st.n || st.until)) await env.USAGE.delete(key);   // 맞으면 틀린 횟수를 지움
+  return null;
+}
+
 function clean(s, n) { return String(s == null ? '' : s).replace(/[<>]/g, ' ').slice(0, n); }
 
 export default {
@@ -124,9 +150,11 @@ export default {
 
     // 토큰 관리 화면: 사용량 보기 / 월 한도 바꾸기
     if (body.action === 'usage') return json(await usageReport(env), 200, h);
+    // 관리자 코드 확인만(맞음·틀림·남은 횟수·잠김을 바로 알려 줌). 아무것도 바꾸지 않음
+    if (body.action === 'checkAdmin') return (await adminGate(env, request, h, body.admin)) || json({ ok: true }, 200, h);
     if (body.action === 'setLimit' || body.action === 'setModel') {
-      if (!env.ADMIN_CODE) return json({ error: 'Worker 에 관리자 코드(ADMIN_CODE)가 아직 없습니다. Cloudflare 에서 먼저 넣어 주세요.' }, 403, h);
-      if (body.admin !== env.ADMIN_CODE) return json({ error: '관리자 코드가 맞지 않습니다.' }, 403, h);
+      const deny = await adminGate(env, request, h, body.admin);
+      if (deny) return deny;
       if (!env.USAGE) return json({ error: 'Worker 에 USAGE 저장소(KV)가 연결되지 않았습니다.' }, 500, h);
       if (body.action === 'setModel') {
         if (!modelInfo(body.model)) return json({ error: '고를 수 없는 모델입니다.' }, 400, h);

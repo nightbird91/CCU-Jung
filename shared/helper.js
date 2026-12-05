@@ -186,7 +186,8 @@
           '<li>관리자 코드는 Cloudflare 에 비밀(Secret)로만 보관되어 <b>누구도 다시 볼 수 없습니다.</b> 새 코드를 정해 바꿉니다.</li>' +
           '<li>Cloudflare 대시보드에 로그인 → Workers &amp; Pages → AI 챗봇 Worker → Settings → Variables and Secrets 에서 <code>ADMIN_CODE</code> 를 편집해 새 값을 넣고 Deploy.</li>' +
           '<li>Cloudflare 계정도 열 수 없으면 계정 이메일로 비밀번호를 재설정합니다.</li>' +
-          '<li>바꾼 뒤에는 이 화면에서 새 코드로 한도를 저장하면 됩니다. AI 이용 코드와 다르게 정하고, 정한 코드는 정해 둔 보관 장소(봉인 문서·비밀번호 관리 앱 등)에 적어 둡니다.</li></ol></details>'
+          '<li>바꾼 뒤에는 이 화면에서 새 코드를 넣고 <b>코드 확인</b>을 눌러 ✓ 표시가 나오는지 봅니다. AI 이용 코드와 다르게 정하고, 정한 코드는 정해 둔 보관 장소(봉인 문서·비밀번호 관리 앱 등)에 적어 둡니다.</li>' +
+          '<li>5번 연속 틀려 잠겼다면 새 코드로 바꾼 뒤에도 남은 시간(최대 5분)이 지나야 넣을 수 있습니다.</li></ol></details>'
       : '<details class="helper-forgot"><summary>코드를 잊었나요?</summary><ul>' +
           '<li><b>담당자</b>: 설정창 맨 아래 연락처의 담당 부서에 문의해 주세요.</li>' +
           '<li><b>관리자</b>: 코드는 Cloudflare 에 비밀(Secret)로만 보관되어 다시 볼 수 없습니다. Cloudflare 대시보드 → Workers &amp; Pages → AI 챗봇 Worker → Settings → Variables and Secrets 에서 <code>ACCESS_CODE</code> 를 새 값으로 바꾸고 Deploy 한 뒤, 담당자들에게 새 코드를 알려 주세요(모든 기기에서 다시 넣어야 합니다).</li></ul></details>';
@@ -369,7 +370,7 @@
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (r.status === 401) { put('hb-ai-code', null); put('hb-ai-code-ok', null); throw new Error('AI 이용 코드가 맞지 않습니다. 다시 넣어 주세요.'); }
-          if (!r.ok) throw new Error(j.error || ('AI 서버 오류 (' + r.status + ')'));
+          if (!r.ok) { var er = new Error(j.error || ('AI 서버 오류 (' + r.status + ')')); er.status = r.status; er.left = j.left; er.locked = !!j.locked; er.wait = j.wait; throw er; }
           return j;
         });
       });
@@ -526,7 +527,10 @@
       '<form class="admin-pw" id="limForm" autocomplete="off"><b>관리자 설정 <small>AI 모델 · 월 한도</small></b>' +
         modelPicker(u) +
         '<label class="admin-field"><span>월 한도 <small>토큰 · 0이면 한도 없음</small></span><input type="number" min="0" step="100000" id="limVal" class="lock-input" value="' + lim + '" inputmode="numeric"></label>' +
-        '<label class="admin-field"><span>관리자 코드 <small>AI 이용 코드와 다름 · 저장하지 않음</small></span><span class="helper-pw"><input type="password" id="limAdmin" class="lock-input" autocomplete="off" spellcheck="false" autocapitalize="off">' + eyeBtn() + '</span></label>' +
+        '<div class="admin-field adm-code"><label for="limAdmin">관리자 코드 <small>AI 이용 코드와 다름 · 저장하지 않음</small></label>' +
+          '<span class="adm-row"><span class="helper-pw"><input type="password" id="limAdmin" class="lock-input" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="admMsg">' + eyeBtn() + '</span>' +
+          '<button type="button" class="lock-btn ghost sm" data-adm-check' + (u.adminCode ? '' : ' disabled') + '>코드 확인</button></span>' +
+          '<p class="adm-msg" id="admMsg" role="status" aria-live="polite"></p></div>' +
         '<button type="submit" class="lock-btn" data-lim-save' + (u.adminCode ? '' : ' disabled') + '>저장</button>' +
         (u.adminCode ? '' : '<p class="admin-help">Worker 에 관리자 코드(ADMIN_CODE)가 아직 없어 모델과 한도를 바꿀 수 없습니다.</p>') +
       forgotHelp('admin') + '</form><p class="tok-msg' + (note ? ' ok' : '') + '" id="limMsg" role="status" aria-live="polite">' + (note ? esc(note) : '') + '</p>' +
@@ -557,15 +561,79 @@
       if (v !== lim) { jobs.push({ action: 'setLimit', admin: a, limit: v }); said.push(v ? '월 한도를 ' + num(v) + ' 토큰으로' : '월 한도를 없음으로'); }
       if (!(v >= 0)) { m.textContent = '한도는 0 이상의 숫자로 넣어 주세요.'; m.className = 'tok-msg bad'; return; }
       if (!jobs.length) { m.textContent = '바뀐 내용이 없습니다. 모델이나 한도를 고친 뒤 저장해 주세요.'; m.className = 'tok-msg'; return; }
-      if (!a) { m.textContent = '관리자 코드를 넣어 주세요.'; m.className = 'tok-msg bad'; return; }
+      if (admLocked()) { adm.show(); return; }
+      if (!a) { adm.say('관리자 코드를 넣어 주세요.', 'bad'); document.getElementById('limAdmin').focus(); return; }
       f.querySelector('[data-lim-save]').disabled = true; m.textContent = '저장 중…'; m.className = 'tok-msg';
       var chain = Promise.resolve(null);
       jobs.forEach(function (j) { chain = chain.then(function () { return usageCall(j); }); });
-      chain.then(function (nu) { renderUsage(nu, said.join(', ') + ' 저장했습니다.'); }, function (err) {
-        m.textContent = err.message + (/관리자 코드가 맞지/.test(err.message) ? ' 눈 모양 버튼으로 입력한 내용을 확인하고, 잊었다면 \'관리자 코드를 잊었나요?\'를 펼쳐 보세요.' : '');
-        m.className = 'tok-msg bad'; f.querySelector('[data-lim-save]').disabled = false;
+      chain.then(function (nu) { admPass(); renderUsage(nu, '✓ 관리자 코드가 맞습니다. ' + said.join(', ') + ' 저장했습니다.'); }, function (err) {
+        f.querySelector('[data-lim-save]').disabled = false;
+        if (admFail(err)) { m.textContent = '저장하지 않았습니다.'; m.className = 'tok-msg bad'; adm.show(); return; }
+        m.textContent = err.message; m.className = 'tok-msg bad';
       });
     });
+    var adm = admBinder(body, u);
+  }
+
+  /* ---------- 관리자 코드: 맞음·틀림 바로 표시, 5번 연속 틀리면 5분 잠금 ----------
+     서버(Worker)가 접속별로 세고 잠그며(남은 횟수 left·잠김 wait 를 알려 줌), 이 기기에도 같은 기록을 둡니다.
+     이전 Worker·KV 없는 Worker 처럼 서버가 세지 않으면 이 기기 기록만으로 잠급니다. */
+  var ADM_MAX = 5, ADM_LOCK = 5 * 60e3, admTimer = null;
+  function admLockUntil() { var t = parseInt(get('hb-adm-lock') || '0', 10); return t > Date.now() ? t : 0; }
+  function admLocked() { return !!admLockUntil(); }
+  function admFails() { return parseInt(get('hb-adm-fail') || '0', 10) || 0; }
+  function admPass() { put('hb-adm-fail', null); put('hb-adm-lock', null); }
+  /* 틀림·잠김이면 기록하고 true. 그 밖의 오류(연결 실패 등)는 false */
+  function admFail(err) {
+    if (err.locked) { put('hb-adm-fail', null); put('hb-adm-lock', String(Date.now() + (err.wait || ADM_LOCK / 1000) * 1000)); return true; }
+    if (!/관리자 코드가 맞지/.test(err.message || '')) return false;
+    var n = typeof err.left === 'number' ? ADM_MAX - err.left : admFails() + 1;
+    if (n >= ADM_MAX) { put('hb-adm-fail', null); put('hb-adm-lock', String(Date.now() + ADM_LOCK)); }
+    else put('hb-adm-fail', String(n));
+    return true;
+  }
+  function mmss(ms) { var s = Math.ceil(ms / 1000), m = Math.floor(s / 60); s %= 60; return (m ? m + '분 ' : '') + (s < 10 && m ? '0' : '') + s + '초'; }
+  function admBinder(body, u) {
+    var i = body.querySelector('#limAdmin'), chk = body.querySelector('[data-adm-check]'), save = body.querySelector('[data-lim-save]'), msg = body.querySelector('#admMsg'), field = body.querySelector('.adm-code');
+    var forgot = function () { var d = body.querySelector('#limForm .helper-forgot'); if (d) d.open = true; };
+    function say(t, cls) { msg.innerHTML = t; msg.className = 'adm-msg' + (cls ? ' ' + cls : ''); field.classList.toggle('is-bad', cls === 'bad' || cls === 'lock'); field.classList.toggle('is-ok', cls === 'ok'); }
+    function show() {
+      clearInterval(admTimer); admTimer = null;
+      var until = admLockUntil();
+      i.disabled = !!until; if (chk) chk.disabled = !!until || !u.adminCode; save.disabled = !!until || !u.adminCode;
+      if (until) {
+        var tick = function () {
+          if (!document.body.contains(msg)) { clearInterval(admTimer); return; }
+          var left = until - Date.now();
+          if (left <= 0) { put('hb-adm-lock', null); show(); say('잠금이 풀렸습니다. 관리자 코드를 다시 넣을 수 있습니다.'); i.focus(); return; }
+          say('🔒 관리자 코드를 ' + ADM_MAX + '번 연속 잘못 넣어 잠겼습니다. <b>' + mmss(left) + '</b> 뒤에 다시 넣을 수 있습니다. 코드를 잊었다면 아래 \'관리자 코드를 잊었나요?\'를 보세요.', 'lock');
+        };
+        tick(); admTimer = setInterval(tick, 1000); forgot(); return;
+      }
+      var n = admFails();
+      if (n) say('✕ 관리자 코드가 맞지 않습니다. 눈 모양 버튼으로 입력한 내용을 확인해 주세요(대소문자·띄어쓰기 구분). <b>남은 기회 ' + (ADM_MAX - n) + '번</b> · ' + ADM_MAX + '번 연속 틀리면 5분 동안 잠깁니다.', 'bad');
+      else if (!msg.classList.contains('ok')) say('');
+    }
+    i.addEventListener('input', function () { if (!admLocked() && msg.className.indexOf('ok') > -1) say(''); field.classList.remove('is-bad'); });
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter' && chk && !e.isComposing) { e.preventDefault(); chk.click(); } });
+    if (chk) chk.addEventListener('click', function () {
+      if (admLocked()) { show(); return; }
+      var a = i.value.trim();
+      if (!a) { say('관리자 코드를 넣어 주세요.', 'bad'); i.focus(); return; }
+      chk.disabled = true; say('관리자 코드를 확인하는 중…');
+      usageCall({ action: 'checkAdmin', admin: a }).then(function (j) {
+        chk.disabled = false;
+        if (!j || j.ok !== true) { say('이 Worker 는 코드만 따로 확인하지 못합니다(설치 안내 8단계의 새 worker.js 필요). 저장을 누르면 그때 확인합니다.'); return; }
+        admPass(); show(); say('✓ 관리자 코드가 맞습니다. 모델이나 한도를 고친 뒤 저장하세요.', 'ok');
+      }, function (err) {
+        chk.disabled = false;
+        if (admFail(err)) { show(); if (!admLocked()) { i.focus(); i.select(); } return; }
+        if (err.status === 400) { say('이 Worker 는 코드만 따로 확인하지 못합니다(설치 안내 8단계의 새 worker.js 필요). 저장을 누르면 그때 확인합니다.'); return; }
+        say(esc(err.message), 'bad');
+      });
+    });
+    show();
+    return { say: say, show: show };
   }
 
   C.ready.then(function () { settingsUI(); tokenUI(); refresh(); });
