@@ -116,6 +116,14 @@
   }
   function refresh() { teardown(); if (searchOn()) build(); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $panel && !$panel.hidden && !document.querySelector('.modal:not([hidden])')) setOpen(false); });
+  /* 창 바깥(본문·사이드바 등)을 누르면 닫힘. 도우미 버튼·창 안·열린 팝업(편람 쪽 보기 등)·페이지 스크롤바는 제외 */
+  document.addEventListener('pointerdown', function (e) {
+    if (!$panel || $panel.hidden) return;
+    var t = e.target;
+    if (!t || !t.closest || t === document.documentElement || !document.contains(t)) return;
+    if ($panel.contains(t) || $fab.contains(t) || t.closest('.modal')) return;
+    setOpen(false, true);
+  });
 
   function build() {
     H = C.site.helper || {};
@@ -147,10 +155,10 @@
     });
     setMode(mode, true);
   }
-  function setOpen(open) {
+  function setOpen(open, outside) {
     $panel.hidden = !open; $fab.setAttribute('aria-expanded', open ? 'true' : 'false');
     document.body.classList.toggle('helper-open', open);
-    if (open) { if (!$log.children.length) welcome(); setTimeout(function () { $q.focus(); }, 30); } else $fab.focus();
+    if (open) { if (!$log.children.length) welcome(); setTimeout(function () { $q.focus(); }, 30); } else if (!outside) $fab.focus();
   }
   function setMode(m, quiet) {
     if (m === 'ai' && !quiet) aiDown = false;   // 'AI 챗봇'을 직접 누르면 다시 시도
