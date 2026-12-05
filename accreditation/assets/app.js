@@ -981,7 +981,8 @@
   function useHandbook(h) {
     return Promise.all([loadJSON(h.data), h.qa ? loadJSON(h.qa).catch(function () { return null; }) : Promise.resolve(null),
       h.briefing ? loadJSON(h.briefing).catch(function () { return null; }) : Promise.resolve(null)]).then(function (r) {
-      HB = h; Y = h.year || parseInt(h.id, 10); DATA = r[0]; QA = r[1]; BRIEF = r[2];
+      HB = h; Y = h.year || parseInt(h.id, 10); DATA = r[0]; QA = r[1]; BRIEF = r[2]; HTXT = null;
+      if (h.text) loadJSON(h.text).then(function (t) { if (HB === h) { HTXT = t; if (C.corpus) C.corpus(helperDocs); } }, function () {});   // 편람 원문(Ⅰ~Ⅲ장·부록1)은 화면을 먼저 그린 뒤 뒤에서 불러옴
       try { localStorage.setItem('acc-hb', h.id); } catch (e) {}
       state.filter = '전체';
       buildIndex(); makeQaNote();
@@ -1017,9 +1018,42 @@
     var h = HBS.filter(function (x) { return x.id === e.target.value; })[0];
     if (h && h !== HB) { showLoading(h.name + '을(를) 불러오는 중입니다'); useHandbook(h).catch(fail); }
   });
-  /* 편람 도우미(../shared/helper.js)가 찾아볼 문서 목록: 검색 화면과 같은 대목(편람·설명회 해설·백문백답)을 출처와 함께 넘김 */
-  var BRIEF = null;   // 설명회 자료 쪽별 글자(data/briefing-YYYY.json, 도우미·AI 챗봇 자료로만 씀)
+  /* 편람 도우미·AI 챗봇(../shared/helper.js)이 찾아볼 문서 목록. 아래 '검색' 탭(searchDocs)보다 넓음:
+     검색 탭과 같은 대목(편람 Ⅳ장·설명회 해설·백문백답) + 산출식 + 편람 원문 Ⅰ~Ⅲ장·부록1(data/handbook-text-YYYY.json)
+     + 설명회 자료 쪽별 글자(data/briefing-YYYY.json) + 화면 정리(평가인증 절차·일정·제출 방식·일러두기) */
+  var BRIEF = null;   // 설명회 자료 쪽별 글자(도우미·AI 챗봇 자료로만 씀)
+  var HTXT = null;    // 편람 원문 Ⅳ장 밖(Ⅰ~Ⅲ장·부록1) 절별 글자(도우미·AI 챗봇 자료로만 씀)
   function briefHref(n) { return (n >= 22 && n <= 23) || n >= 41 ? '#/changes' : n >= 12 && n <= 39 ? '#/process' : '#/guide'; }
+  function elemCite(e) { return DATA.meta.title + ' · ' + e._area._n + '영역 ' + e._crit.id + ' ' + e._crit.name + ' · 평가요소 ' + e.id; }
+  function extraDocs() {
+    var out = [], hb = DATA.meta.title;
+    INDEX.forEach(function (e) {   // 정량 평가요소의 산출식(화면 '산출식' 상자)
+      e.notes.concat(e.extra || []).forEach(function (b) {
+        if (b.t !== 'calc') return;
+        var f = b.formula, t = f[0] + ' = ' + f[1] + ' ÷ ' + f[2] + (/%/.test(f[0]) ? ' × 100' : '') + (e.quant && e.quant.crit.length ? ' (' + e.quant.crit.join(', ') + ')' : '');
+        if (b.notes) t += '\n' + b.notes.join('\n');
+        if (b.form) t += '\n작성양식: ' + b.form.title + '(편람 ' + b.form.page + '쪽) ' + b.form.desc;
+        out.push({ id: e.id, title: e.id + ' ' + short(e), label: '평가요소 ' + e.id, where: '산출식', text: t, href: '#/e/' + e.id, kind: 'hb', cite: elemCite(e) + ' · 편람 ' + e.page + '쪽', hbp: e.page + '-' + elemEnd(e) });
+      });
+    });
+    if (DATA.notice) out.push({ id: 'hb-notice', title: '편람 일러두기(평가인증 기준 적용 안내)', label: '일러두기', where: '일러두기', text: DATA.notice.join('\n'), href: '#/guide', kind: 'hb', cite: hb + ' · 일러두기' });
+    var G = DATA.guide || {};
+    if (G.schedule) out.push({ id: 'guide-schedule', title: G.schedule.title, label: '일정', where: '일정', text: G.schedule.items.map(function (r) { return r.join(' : '); }).join('\n') + (G.schedule.note ? '\n' + G.schedule.note : ''), href: '#/guide', kind: 'brief', cite: Y + ' 설명회 자료 · ' + G.schedule.title });
+    if (G.submit) out.push({ id: 'guide-submit', title: G.submit.title, label: '제출 방식', where: '제출 방식', text: G.submit.rows.map(function (r) { return r.join(' : '); }).join('\n'), href: '#/guide', kind: 'brief', cite: Y + ' 설명회 자료 · ' + G.submit.title + (G.submit.src ? ' (' + G.submit.src + ')' : '') });
+    var P = DATA.process;
+    if (P) P.phases.forEach(function (ph) {
+      ph.steps.forEach(function (st) {
+        out.push({ id: 'proc-' + st.n, title: '평가인증 절차 ' + st.n + '단계 ' + st.name, label: '절차 ' + st.n + '단계', where: '평가인증 절차(' + ph.name + ')',
+          text: st.name + ' · 주관 ' + st.who + ' · 시기 ' + st.when + '\n' + st.pts.join('\n') + (st.todo ? '\n우리 대학이 할 일: ' + st.todo : ''),
+          href: '#/process', kind: 'hb', cite: hb + ' Ⅱ장 ' + st.n + '. ' + st.name + ' · 편람 ' + st.page + '쪽 (화면 정리, 일정은 설명회 자료 기준)', hbp: st.page ? pgRange(st.page).join('-') : '' });
+      });
+    });
+    if (HTXT) HTXT.sections.forEach(function (x) {
+      out.push({ id: x.id, title: x.title, label: x.part === '부록1' ? '부록1' : x.part + '장', where: '편람 원문', text: x.text, href: x.href, kind: 'hb',
+        cite: hb + ' · ' + x.title.replace(/ \(\d+\/\d+\)$/, '') + ' · 편람 ' + x.page + '쪽', hbp: x.page + '-' + (x.page + 1) });
+    });
+    return out;
+  }
   function helperDocs() {
     var slides = BRIEF ? BRIEF.slides.map(function (s) {
       return { id: 'brief-s' + s.n, title: '설명회 ' + s.n + '쪽 ' + s.title, label: '설명회 ' + s.n + '쪽', where: '설명회 자료', text: s.text, href: briefHref(s.n), kind: 'brief',
@@ -1032,9 +1066,12 @@
           cite: (QA.meta.short || QA.meta.title) + ' ' + q.id + (q.page ? ' · 자료집 ' + q.page + '쪽' : '') + ' (' + (QA.meta.basis || '') + ')' };
       }
       var e = x.e, brief = x.where === '설명회 해설';
-      return { id: e.id, title: e.id + ' ' + short(e), label: '평가요소 ' + e.id, where: x.where, text: x.text, href: '#/e/' + e.id, kind: brief ? 'brief' : 'hb',
-        cite: (brief ? Y + ' 설명회 자료 · ' : DATA.meta.title + ' · ') + e._area._n + '영역 ' + e._crit.id + ' ' + e._crit.name + ' · 평가요소 ' + e.id + (e.page && !brief ? ' · 편람 ' + e.page + '쪽' : '') };
-    }).concat(slides);
+      if (brief)   // 설명회 해설은 편람 대목과 따로 묶어 출처를 '설명회 자료'로 표시
+        return { id: e.id + ' 설명회', title: e.id + ' ' + short(e) + ' · 설명회 해설', label: '평가요소 ' + e.id, where: x.where, text: x.text, href: '#/e/' + e.id, kind: 'brief',
+          cite: Y + ' 설명회 자료 · ' + e._area._n + '영역 ' + e._crit.id + ' ' + e._crit.name + ' · 평가요소 ' + e.id };
+      return { id: e.id, title: e.id + ' ' + short(e), label: '평가요소 ' + e.id, where: x.where, text: x.text, href: '#/e/' + e.id, kind: 'hb',
+        cite: elemCite(e) + (e.page ? ' · 편람 ' + e.page + '쪽' : ''), hbp: e.page ? e.page + '-' + elemEnd(e) : '' };
+    }).concat(extraDocs(), slides);
   }
   function boot() {
     showLoading();

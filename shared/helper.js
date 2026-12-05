@@ -59,7 +59,7 @@
       if (qgn) { var dg = d._g || (d._g = grams(d.where + ' ' + d.text)), hit = 0; for (var k in qg) if (dg[k]) hit++; s += (hit / qgn) * wsum * 0.6; }
       if (s < wsum * 0.45) return;
       var g = groups[d.id];
-      if (!g) { g = groups[d.id] = { id: d.id, title: d.title, label: d.label, href: d.href, cite: d.cite, kind: d.kind, hits: [] }; order.push(g); }
+      if (!g) { g = groups[d.id] = { id: d.id, title: d.title, label: d.label, href: d.href, cite: d.cite, kind: d.kind, hbp: d.hbp || '', hits: [] }; order.push(g); }
       g.hits.push({ d: d, s: s });
     });
     order.forEach(function (g) {
@@ -84,7 +84,7 @@
     var s = Math.max(0, i - 60);
     return (s ? '…' : '') + t.slice(s, s + 220) + (s + 220 < t.length ? '…' : '');
   }
-  var KIND = { hb: '편람', brief: '설명회 해설', qa: '백문백답' };
+  var KIND = { hb: '편람', brief: '설명회', qa: '백문백답' };
 
   /* ---------- 화면 ---------- */
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M11 4h5.5A1.5 1.5 0 0 1 18 5.5V10"/><circle cx="16.5" cy="15.5" r="3"/><path d="M18.7 17.7L21 20"/></svg>';
@@ -261,9 +261,11 @@
   }
   /* 새 답은 첫머리가 보이게(긴 답이 아래로 밀려 안 보이는 일이 없도록) */
   function show(d) { $log.scrollTop = d.classList.contains('me') ? $log.scrollHeight : Math.max(0, d.offsetTop - $log.offsetTop - 8); }
+  /* 편람 대목이면 누를 때 편람 원문 쪽 팝업(app.js 의 [data-hbp] 처리)을 엶 */
+  function hbpAttr(g) { return g.hbp ? ' data-hbp="' + esc(g.hbp) + '" data-hbt="' + esc(g.title) + '"' : ''; }
   function srcCard(g, ts, n) {
     return '<article class="helper-src">' +
-      '<a class="helper-src-t" href="' + esc(g.href) + '">' + (n ? '<span class="helper-n">' + n + '</span>' : '') + '<span class="helper-kind k-' + esc(g.kind) + '">' + esc(KIND[g.kind] || '편람') + '</span><b>' + esc(g.title) + '</b></a>' +
+      '<a class="helper-src-t" href="' + esc(g.href) + '"' + hbpAttr(g) + '>' + (n ? '<span class="helper-n">' + n + '</span>' : '') + '<span class="helper-kind k-' + esc(g.kind) + '">' + esc(KIND[g.kind] || '편람') + '</span><b>' + esc(g.title) + '</b></a>' +
       g.hits.map(function (d) { return '<blockquote><small>' + esc(d.where) + '</small>' + mark(cut(d.text, ts), ts) + '</blockquote>'; }).join('') +
       '<p class="helper-cite">출처: ' + esc(g.cite) + '</p></article>';
   }
@@ -295,7 +297,12 @@
     var res = search(q, 6);
     if (!res.length) { add('bot', '<p>편람과 백문백답에서 근거가 될 대목을 찾지 못해 AI 답변을 만들지 않았습니다. 다른 낱말로 다시 물어봐 주세요.</p>'); return; }
     var passages = [];
-    res.forEach(function (g, i) { g.hits.forEach(function (d) { passages.push({ n: i + 1, cite: g.cite + ' · ' + d.where, text: d.text.slice(0, 1200) }); }); });
+    /* 가장 맞는 첫 묶음은 그 평가요소(질문·절)의 대목을 모두(최대 30줄·6,000자), 나머지는 맞는 대목 3줄씩 보냄 */
+    res.forEach(function (g, i) {
+      var list = g.hits, size = 0;
+      if (i === 0) list = corpus().filter(function (d) { return d.id === g.id; }).filter(function (d) { size += Math.min(d.text.length, 1200); return size <= 6000; }).slice(0, 30);
+      list.forEach(function (d) { passages.push({ n: i + 1, cite: g.cite + ' · ' + d.where, text: d.text.slice(0, 1200) }); });
+    });
     busy = true;
     var wait = add('bot', '<p class="helper-wait"><span class="spinner" aria-hidden="true"></span>편람 대목 ' + res.length + '곳을 근거로 답을 정리하는 중입니다…</p>');
     fetch(cfg.endpoint, {
@@ -308,7 +315,7 @@
         return j;
       });
     }).then(function (j) {
-      var ans = esc(j.answer || '').replace(/\[(\d{1,2})\]/g, function (m, n) { var g = res[n - 1]; return g ? '<a class="helper-ref" href="' + esc(g.href) + '" title="' + esc(g.cite) + '">[' + n + ']</a>' : m; });
+      var ans = esc(j.answer || '').replace(/\[(\d{1,2})\]/g, function (m, n) { var g = res[n - 1]; return g ? '<a class="helper-ref" href="' + esc(g.href) + '"' + hbpAttr(g) + ' title="' + esc(g.cite) + '">[' + n + ']</a>' : m; });
       wait.innerHTML = '<div class="helper-ai"><span class="helper-badge">AI 정리</span>' + ans.split(/\n{2,}/).map(function (p) { return '<p>' + p.replace(/\n/g, '<br>') + '</p>'; }).join('') + '</div>' +
         '<p class="helper-warn">AI가 아래 편람 대목만 근거로 정리한 답입니다. 편람 원문이 우선하며, 평가 판단 전에는 반드시 원문을 확인하세요.</p>' +
         '<details class="helper-more" open><summary>근거 대목 ' + res.length + '곳</summary>' + res.map(function (g, i) { return srcCard(g, ts, i + 1); }).join('') + '</details>';

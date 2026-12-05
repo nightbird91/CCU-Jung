@@ -12,6 +12,7 @@
     "fullPages": 458,
     "pages": "pages/",
     "pageOffset": 4,
-    "briefing": "data/briefing-2027.json"
+    "briefing": "data/briefing-2027.json",
+    "text": "data/handbook-text-2027.json"
   }
 ]

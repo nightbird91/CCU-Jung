@@ -36,6 +36,7 @@
 - `fullPdf`, `fullPages`: 편람 원문 PDF 파일 이름(`docs/YYYY/` 안)과 쪽수. 있으면 첫 화면·설정에 'PDF 받기' 버튼이 생깁니다.
 - `pages`, `pageOffset`: 편람 쪽 그림 폴더(`docs/YYYY/pages/p{인쇄쪽}.png`)와 PDF 쪽 − 인쇄 쪽 차이(2027은 4). 있으면 '편람 N쪽' 표시가 원문 쪽 팝업 버튼이 되고, 'PDF로 열기'는 그 쪽으로 바로 열립니다. 쪽 그림은 PDF에서 130dpi로 만들어 여백을 자르고 64색으로 줄입니다.
 - `briefing`(선택): 설명회 자료 쪽별 글자(`data/briefing-YYYY.json`, `slides[]`에 `n` 쪽·`title`·`text`). AI 챗봇·편람 도우미가 답할 때 출처 '설명회 자료 · N쪽'으로 씁니다. 설명회 pptx에서 `site-tools/build_briefing_corpus.py`로 만듭니다.
+- `text`(선택): 편람 Ⅳ장(평가요소) 밖의 원문(Ⅰ~Ⅲ장·부록1)을 절별로 나눈 글자(`data/handbook-text-YYYY.json`, `sections[]`에 `title`·`page`·`text`). AI 챗봇·편람 도우미 자료로만 쓰며(아래 '검색' 탭 제외) 화면을 그린 뒤 뒤에서 불러옵니다. 편람 PDF에서 `site-tools/build_handbook_corpus.py`로 만듭니다(부록2~5 법령 원문 제외).
 - `qa`, `qaYear`: 백문백답 자료와 그 기준 연도. `qaYear`가 `year`보다 이르면 "자료범위가 N년 늦춰진다"는 안내가 자동으로 붙습니다. 백문백답이 없으면 `qa`를 빼면 됩니다.
 
 ## 3. 편람 데이터 형식 (`accreditation-YYYY.json`)
