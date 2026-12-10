@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>사용법 · 전문대학 학사학위 전공심화 운영진단 편람</title>
+  <meta name="description" content="전문대학 학사학위 전공심화 운영진단 편람 웹페이지를 처음 쓰는 분을 위한 사용 안내">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171d26" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f4fd1'/%3E%3Cpath d='M18 18h20l8 8v20H18z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M24 32h16M24 40h10' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../shared/style.css">
+  <script>try{var t=localStorage.getItem('jsh-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <style>
+    /* 사용법 페이지 전용. 색·간격·글자 크기는 shared/style.css 토큰을 그대로 씁니다. */
+    .g-wrap { max-width: 920px; margin: 0 auto; padding: var(--sp-6) clamp(16px, 4vw, 32px) 96px; }
+    .g-hero { text-align: center; padding: var(--sp-6) 0 var(--sp-4); }
+    .g-kicker { display: inline-block; font-size: var(--fs-sm); font-weight: 700; color: var(--action); background: var(--action-soft); border-radius: var(--r-pill); padding: 4px 12px; }
+    .g-hero h2 { font-size: clamp(26px, 5.4vw, 38px); line-height: 1.3; letter-spacing: -0.03em; margin: var(--sp-4) 0 var(--sp-3); }
+    .g-hero h2 em { font-style: normal; color: var(--action); }
+    .g-hero p { color: var(--text-2); font-size: var(--fs-lg); margin: 0 auto; max-width: 620px; }
+    .g-btns { display: flex; gap: var(--sp-3); justify-content: center; flex-wrap: wrap; margin: var(--sp-6) 0 var(--sp-2); }
+    .g-btn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--touch); padding: 0 22px; border-radius: var(--r-pill); font-weight: 700; font-size: var(--fs-base); text-decoration: none; border: 1.5px solid var(--action); }
+    .g-btn.primary { background: var(--action); color: var(--action-ink); }
+    .g-btn.ghost { color: var(--action); background: var(--surface); }
+    .g-btn svg { width: 18px; height: 18px; }
+    .g-shot { margin: var(--sp-6) auto 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(15, 30, 60, .10); background: var(--surface); }
+    .g-shot img { display: block; width: 100%; height: auto; }
+
+    .g-jump { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 10px clamp(16px, 4vw, 32px); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+    .g-jump::-webkit-scrollbar { display: none; }
+    .g-jump a { flex: none; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
+    .g-jump a:hover { border-color: var(--action); color: var(--action); }
+    .g-jump-in { display: flex; gap: 6px; max-width: 920px; margin: 0 auto; width: 100%; }
+
+    .g-sec { padding-top: 56px; scroll-margin-top: 56px; }
+    .g-num { font-size: var(--fs-sm); font-weight: 800; color: var(--action); letter-spacing: .04em; }
+    .g-sec > h2 { font-size: clamp(22px, 4vw, 28px); letter-spacing: -0.02em; margin: 4px 0 var(--sp-2); }
+    .g-sec > .g-lead { color: var(--text-2); margin: 0 0 var(--sp-5); }
+    .g-cards { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .g-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-5); }
+    .g-card .ic { font-size: 26px; line-height: 1; }
+    .g-card h3 { font-size: var(--fs-xl); margin: var(--sp-3) 0 6px; }
+    .g-card p { margin: 0; color: var(--text-2); font-size: var(--fs-base); }
+
+    .g-steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .g-steps li { counter-increment: s; position: relative; padding: 2px 0 2px 40px; }
+    .g-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--action-soft); color: var(--action); font-weight: 800; font-size: var(--fs-sm); display: grid; place-items: center; }
+    .g-two { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .g-two .g-card h3 { margin-top: 0; margin-bottom: var(--sp-3); display: flex; align-items: center; gap: 8px; }
+    .g-note { margin-top: var(--sp-4); padding: 14px 16px; border-radius: var(--r-lg); background: var(--surface-2); border-left: 4px solid var(--action); font-size: var(--fs-base); color: var(--text); }
+    .g-note b { color: var(--action); }
+    .g-qr { display: flex; gap: var(--sp-5); align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-5); margin-bottom: var(--sp-3); }
+    .g-qr img { width: 112px; height: 112px; border-radius: var(--r-sm); background: #fff; padding: 6px; flex: none; }
+    .g-qr p { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-base); word-break: break-all; }
+    .g-qr a { color: var(--action); font-weight: 700; }
+
+    .g-feat { display: grid; gap: var(--sp-5); grid-template-columns: 1fr; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-5); margin-bottom: var(--sp-4); scroll-margin-top: 64px; }
+    .g-feat h3 { font-size: var(--fs-xl); margin: 0 0 var(--sp-2); display: flex; align-items: center; gap: 8px; }
+    .g-feat h3 small { font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
+    .g-feat ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+    .g-feat li { position: relative; padding-left: 16px; font-size: var(--fs-base); }
+    .g-feat li::before { content: ""; position: absolute; left: 2px; top: .7em; width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); }
+    .g-feat .tip { margin-top: var(--sp-3); font-size: var(--fs-sm); color: var(--text-2); }
+    .g-feat figure { margin: 0; justify-self: center; width: min(260px, 100%); }
+    .g-feat figure img { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(15, 30, 60, .10); }
+    .g-feat figcaption { text-align: center; font-size: var(--fs-xs); color: var(--text-3); margin-top: 6px; }
+    .k { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: var(--r-xs); background: var(--surface-2); border: 1px solid var(--line); font-size: .92em; font-weight: 700; white-space: nowrap; }
+    @media (min-width: 720px) {
+      .g-feat { grid-template-columns: 1fr 240px; }
+      .g-feat.flip { grid-template-columns: 240px 1fr; }
+      .g-feat.flip figure { order: -1; }
+    }
+
+    .g-faq details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: 8px; }
+    .g-faq summary { cursor: pointer; padding: 14px 16px; font-weight: 700; list-style: none; display: flex; gap: 10px; }
+    .g-faq summary::-webkit-details-marker { display: none; }
+    .g-faq summary::before { content: "Q"; color: var(--action); font-weight: 800; }
+    .g-faq details[open] summary { border-bottom: 1px solid var(--line); }
+    .g-faq details p { margin: 0; padding: 12px 16px 14px 38px; color: var(--text-2); font-size: var(--fs-base); }
+
+    .g-dl { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: center; justify-content: space-between; background: var(--action-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-5); margin-bottom: var(--sp-3); }
+    .g-dl b { font-size: var(--fs-lg); }
+    .g-dl p { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-sm); }
+    .g-dl .g-btns { margin: 0; justify-content: flex-start; }
+    .g-sec code { font-size: .9em; padding: 1px 5px; border-radius: var(--r-xs); background: var(--surface-2); overflow-wrap: anywhere; }
+    .g-lic { border: 1px dashed var(--line); border-radius: var(--r-lg); padding: 14px 16px; margin-bottom: var(--sp-3); font-size: var(--fs-base); }
+    .g-lic > b { display: block; margin-bottom: 4px; }
+    .g-lic p { margin: 4px 0 0; color: var(--text-2); }
+    .g-lic a { color: var(--action); font-weight: 700; }
+    .g-cta { margin-top: 64px; text-align: center; background: var(--hero-bg); color: var(--hero-ink); border-radius: var(--radius); padding: 40px var(--sp-5); }
+    .g-cta h2 { margin: 0 0 6px; font-size: clamp(22px, 4vw, 28px); }
+    .g-cta p { margin: 0; color: var(--text-2); }
+    .g-foot { text-align: center; color: var(--text-3); font-size: var(--fs-sm); margin-top: var(--sp-6); }
+    .g-foot a { color: inherit; }
+    .hero .g-back { position: absolute; left: clamp(12px, 3vw, 24px); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 700; color: var(--hero-ink); text-decoration: none; padding: 6px 12px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--hero-ink) 25%, transparent); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+    .hero .g-back svg { width: 16px; height: 16px; }
+    @media (max-width: 599px) { .hero .g-back span { display: none; } .hero .g-back { padding: 6px; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <a class="g-back" href="../" aria-label="편람으로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>편람</span></a>
+      <div class="hero-text">
+        <h1 class="hero-title"><span class="ht-1">전공심화 운영진단 편람</span> <span class="ht-2">웹페이지 사용법</span></h1>
+      </div>
+    </div>
+  </header>
+
+  <nav class="g-jump" aria-label="사용법 차례">
+    <div class="g-jump-in">
+      <a href="#why">01 할 수 있는 일</a>
+      <a href="#start">02 시작하기</a>
+      <a href="#layout">03 화면 구성</a>
+      <a href="#use">04 사용 설명서</a>
+      <a href="#source">05 소스 받아 쓰기</a>
+      <a href="#faq">06 자주 묻는 질문</a>
+    </div>
+  </nav>
+
+  <main class="g-wrap">
+    <section class="g-hero">
+      <span class="g-kicker">2027년 운영진단 편람(3주기) 기준</span>
+      <h2>편람 60쪽을 <em>손안에서</em> 바로 찾기</h2>
+      <p>진단지표, 진단요소, 작성자료, 산출식까지 휴대폰과 PC에서 바로 찾아보는 웹페이지입니다. 처음 쓰는 분도 5분이면 익힐 수 있도록 정리했습니다.</p>
+      <div class="g-btns">
+        <a class="g-btn primary" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 19.5A2 2 0 0 0 6 21h13v-3"/></svg>편람 열기</a>
+        <a class="g-btn ghost" href="#use">사용 설명서 보기</a>
+      </div>
+      <div class="g-shot"><img src="img/d-home.webp" width="1600" height="1000" alt="PC 화면: 왼쪽에 편람 목차, 가운데에 100점 배점과 구분별 진단지표가 보이는 첫 화면"></div>
+    </section>
+
+    <section class="g-sec" id="why">
+      <div class="g-num">01</div>
+      <h2>이 웹페이지로 할 수 있는 일</h2>
+      <p class="g-lead">두꺼운 편람 PDF를 넘기지 않아도, 필요한 지표와 원문 쪽을 바로 엽니다.</p>
+      <div class="g-cards">
+        <div class="g-card"><div class="ic" aria-hidden="true">🔎</div><h3>지표를 빠르게 찾기</h3><p>구분 › 분야 › 영역 › 진단지표 목차와 검색으로 원하는 지표에 두세 번 만에 닿습니다.</p></div>
+        <div class="g-card"><div class="ic" aria-hidden="true">📄</div><h3>원문 쪽 그대로 확인</h3><p>작성자료·산출식·진단척도를 편람 원문 쪽 이미지로 바로 띄워 확대해 봅니다.</p></div>
+        <div class="g-card"><div class="ic" aria-hidden="true">📱</div><h3>설치 없이 어디서나</h3><p>앱을 깔 필요 없이 주소만 열면 됩니다. 회의 중에도 휴대폰으로 바로 확인하세요.</p></div>
+      </div>
+    </section>
+
+    <section class="g-sec" id="start">
+      <div class="g-num">02</div>
+      <h2>시작하기 · 1분</h2>
+      <p class="g-lead">QR 코드를 찍거나 주소를 열고, 자주 쓴다면 홈 화면에 추가해 두세요.</p>
+      <div class="g-qr">
+        <img src="img/qr.png" width="492" height="492" alt="편람 웹페이지 주소 QR 코드">
+        <div><b>편람 주소</b><p><a data-c="url" href="https://nightbird91.github.io/CCU-Jung/advanced/">nightbird91.github.io/CCU-Jung/advanced/</a></p><p>휴대폰 카메라로 QR 코드를 비추면 바로 열립니다.</p></div>
+      </div>
+      <div class="g-two">
+        <div class="g-card"><h3>📱 아이폰 (Safari)</h3>
+          <ol class="g-steps"><li>Safari로 편람 주소를 엽니다.</li><li>아래쪽 <span class="k">공유</span> 버튼(네모에 위 화살표)을 누릅니다.</li><li><span class="k">홈 화면에 추가</span>를 누르고 <span class="k">추가</span>를 누릅니다.</li></ol></div>
+        <div class="g-card"><h3>🤖 안드로이드 (Chrome·삼성 인터넷)</h3>
+          <ol class="g-steps"><li>브라우저로 편람 주소를 엽니다.</li><li>오른쪽 위 <span class="k">⋮</span> 또는 아래 <span class="k">≡</span> 메뉴를 누릅니다.</li><li><span class="k">홈 화면에 추가</span>를 누릅니다.</li></ol></div>
+        <div class="g-card"><h3>💻 PC</h3>
+          <ol class="g-steps"><li>Chrome·Edge·Whale로 편람 주소를 엽니다.</li><li><span class="k">Ctrl</span>+<span class="k">D</span>로 즐겨찾기에 추가합니다.</li><li>화면이 넓으면 왼쪽 목차가 늘 펼쳐져 있습니다.</li></ol></div>
+      </div>
+      <p class="g-note"><b>참고</b> · 편람 내용은 인터넷에서 불러오므로 데이터나 와이파이가 연결되어 있어야 합니다.</p>
+    </section>
+
+    <section class="g-sec" id="layout">
+      <div class="g-num">03</div>
+      <h2>화면 구성</h2>
+      <p class="g-lead">화면 폭에 따라 배치가 바뀌지만, 메뉴와 내용은 같습니다.</p>
+      <div class="g-two">
+        <div class="g-card"><h3>📱 휴대폰·태블릿</h3>
+          <ul class="g-steps" style="counter-reset:s">
+            <li><b>위쪽 제목줄</b> · 왼쪽 <span class="k">목차</span>, 오른쪽 <span class="k">설정</span></li>
+            <li><b>아래쪽 탭 4개</b> · 지표체계 · 기본계획 · 변경사항 · 검색</li>
+            <li><b>오른쪽 아래 버튼</b> · 편람 도우미</li>
+          </ul></div>
+        <div class="g-card"><h3>💻 PC (폭 1000px 이상)</h3>
+          <ul class="g-steps" style="counter-reset:s">
+            <li><b>왼쪽 목차</b>가 늘 보입니다. 아래쪽 탭은 목차 아래 메뉴로 들어갑니다.</li>
+            <li><b>오른쪽 위</b> <span class="k">설정</span> 버튼</li>
+            <li><b>오른쪽 아래</b> 편람 도우미 버튼</li>
+          </ul></div>
+      </div>
+    </section>
+
+    <section class="g-sec" id="use">
+      <div class="g-num">04</div>
+      <h2>사용 설명서</h2>
+      <p class="g-lead">자주 쓰는 순서대로 정리했습니다. 그림은 휴대폰 화면 기준입니다.</p>
+
+      <article class="g-feat" id="u-home">
+        <div>
+          <h3>🏠 지표체계 <small>첫 화면</small></h3>
+          <ul>
+            <li>총 100점(대학 15점 · 학과 85점, 감점 최대 −2점)과 15개 진단지표를 한눈에 봅니다.</li>
+            <li><span class="k">정량</span> <span class="k">정성</span> <span class="k">혼합</span> 버튼으로 유형별 지표만 골라 봅니다.</li>
+            <li><span class="k">총괄표로 보기</span>를 누르면 카드 대신 표 한 장으로 바뀝니다.</li>
+            <li>영역 줄을 누르면 그 아래 진단지표가 펼쳐집니다. <span class="k">모두 펼치기</span>로 한 번에 엽니다.</li>
+          </ul>
+        </div>
+        <figure><img src="img/m-home.webp" width="780" height="1687" loading="lazy" alt="휴대폰 첫 화면: 100점 배점 막대와 유형 필터, 구분별 지표 카드"><figcaption>지표체계 화면</figcaption></figure>
+      </article>
+
+      <article class="g-feat flip" id="u-toc">
+        <div>
+          <h3>🗂️ 목차</h3>
+          <ul>
+            <li>구분 › 분야 › 영역 › 진단지표 4단계로 되어 있고, 단계마다 접고 펼 수 있습니다.</li>
+            <li>휴대폰에서는 왼쪽 위 <span class="k">목차</span>를 누르거나, 화면 왼쪽 끝에서 오른쪽으로 밀면 열립니다.</li>
+            <li>어두운 바깥을 누르면 닫힙니다. 접고 편 상태는 이 기기에 기억됩니다.</li>
+            <li>목차 아래에 기본계획 · 변경사항 · 참고자료 · 검색 메뉴가 있습니다.</li>
+          </ul>
+        </div>
+        <figure><img src="img/m-toc.webp" width="780" height="1687" loading="lazy" alt="휴대폰에서 왼쪽 목차 서랍을 연 화면"><figcaption>목차 서랍</figcaption></figure>
+      </article>
+
+      <article class="g-feat" id="u-detail">
+        <div>
+          <h3>📌 진단지표 화면</h3>
+          <ul>
+            <li>지표 이름 아래에 유형·배점·편람 쪽수, 진단요소별 점수가 나옵니다.</li>
+            <li><span class="k">개요</span> <span class="k">진단요소</span> <span class="k">작성자료·지침</span> <span class="k">진단척도</span> <span class="k">3주기 변경</span> 칩을 누르면 그 부분으로 바로 내려갑니다.</li>
+            <li>개요의 <span class="k">용어의 정의</span>, 진단요소의 <span class="k">증빙자료</span>와 <span class="k">증빙 ①</span> 버튼을 누르면 해당 내용이 작은 창으로 뜹니다.</li>
+            <li>맨 아래 <b>이전 · 다음</b> 블록으로 옆 지표로 넘어갑니다.</li>
+          </ul>
+        </div>
+        <figure><img src="img/m-detail.webp" width="780" height="1687" loading="lazy" alt="진단지표 2.1.1.2 학과 교수 및 행정 화면: 구역 칩과 개요·진단요소"><figcaption>진단지표 화면</figcaption></figure>
+      </article>
+
+      <article class="g-feat flip" id="u-doc">
+        <div>
+          <h3>📄 편람 원문 쪽 보기</h3>
+          <ul>
+            <li>작성자료·지침에서 <span class="k">표</span> <span class="k">기술</span> <span class="k">산식</span> 이름표가 붙은 버튼을 누르면 편람 원문 쪽이 그대로 뜹니다.</li>
+            <li>확대·축소: 두 손가락으로 벌리기·오므리기, 그림 두 번 누르기, 오른쪽 아래 <span class="k">−</span> <span class="k">+</span>, PC는 <span class="k">Ctrl</span>+마우스 휠.</li>
+            <li><span class="k">PDF로 열기</span>로 그 쪽을 PDF로 받아 인쇄할 수 있습니다.</li>
+            <li>닫기 버튼, 바깥 누르기, PC의 <span class="k">Esc</span>로 닫습니다.</li>
+          </ul>
+        </div>
+        <figure><img src="img/m-doc.webp" width="780" height="1687" loading="lazy" alt="편람 원문 쪽 이미지가 뜬 팝업 화면"><figcaption>원문 쪽 팝업</figcaption></figure>
+      </article>
+
+      <article class="g-feat" id="u-calc">
+        <div>
+          <h3>🧮 점수 계산기 <small>정량 지표 6개</small></h3>
+          <ul>
+            <li>진단척도 아래 <span class="k">계산해 보기</span>를 누르면 펼쳐집니다.</li>
+            <li>값을 넣으면 편람 산식대로 점수를 바로 계산합니다.</li>
+            <li>대상 지표: 1.1.2.1, 2.1.1.2, 2.1.1.4, 2.2.1.1, 2.2.2.1, 2.2.2.2</li>
+          </ul>
+          <p class="tip">※ 계산 결과는 참고용입니다. 소수점 처리 등은 편람 원문 기준을 확인하세요.</p>
+        </div>
+        <figure><img src="img/m-calc.webp" width="780" height="1687" loading="lazy" alt="점수 계산기를 펼쳐 값을 입력하는 화면"><figcaption>점수 계산기</figcaption></figure>
+      </article>
+
+      <article class="g-feat flip" id="u-search">
+        <div>
+          <h3>🔍 검색</h3>
+          <ul>
+            <li>아래 탭(PC는 목차 아래)의 <span class="k">검색</span>에서 낱말을 넣습니다.</li>
+            <li>지표명 · 진단요소 · 용어의 정의 · 증빙자료 · 작성지침 · 산출식을 모두 찾습니다.</li>
+            <li>찾은 낱말은 노란색으로 표시되고, 결과를 누르면 그 지표로 갑니다.</li>
+          </ul>
+        </div>
+        <figure><img src="img/m-search.webp" width="780" height="1687" loading="lazy" alt="'만족도'로 검색한 결과 화면"><figcaption>검색 결과</figcaption></figure>
+      </article>
+
+      <article class="g-feat" id="u-helper">
+        <div>
+          <h3>💬 편람 도우미</h3>
+          <ul>
+            <li>오른쪽 아래 <span class="k">편람 도우미</span> 버튼을 누르고 궁금한 것을 문장으로 적습니다. 예: “전임교원 확보율 산출”</li>
+            <li>편람에서 관련 대목을 찾아 <b>원문 그대로</b> 출처와 함께 보여 줍니다.</li>
+            <li>결과를 누르면 해당 지표 화면으로 이동합니다. 창 바깥을 누르면 닫힙니다.</li>
+          </ul>
+          <p class="tip">※ 버튼이 화면을 가리면 설정 › 내 기기 설정에서 끌 수 있습니다.</p>
+        </div>
+        <figure><img src="img/m-helper.webp" width="780" height="1687" loading="lazy" alt="편람 도우미 창에 질문을 넣고 관련 대목이 나온 화면"><figcaption>편람 도우미</figcaption></figure>
+      </article>
+
+      <article class="g-feat flip" id="u-plan">
+        <div>
+          <h3>📅 기본계획 · 변경사항</h3>
+          <ul>
+            <li><span class="k">기본계획</span>: 등급(S · A · B · C) 기준과 활용, 연차별 일정, 진단 대상, 정량요소 총괄표.</li>
+            <li><span class="k">변경사항</span>: 2주기와 달라진 3주기 내용을 지표별로 모아 봅니다.</li>
+            <li>각 화면의 <span class="k">원문</span> 버튼으로 편람 해당 쪽을 함께 확인합니다.</li>
+          </ul>
+        </div>
+        <figure><img src="img/m-plan.webp" width="780" height="1687" loading="lazy" alt="기본계획 화면: 등급 부여 기준 S·A·B·C"><figcaption>기본계획 화면</figcaption></figure>
+      </article>
+
+      <article class="g-feat" id="u-settings">
+        <div>
+          <h3>⚙️ 설정</h3>
+          <ul>
+            <li><b>기준 편람</b>: 연도별 편람이 추가되면 여기서 바꿉니다.</li>
+            <li><span class="k">전체 편람 받기</span>(PDF), <span class="k">진단지표 총괄표</span>, <span class="k">정량요소 총괄표</span>, <span class="k">3주기 변경사항</span> 원문을 바로 엽니다.</li>
+            <li><b>내 기기 설정</b>: 화면 바탕(자동 · 흰 바탕 · 검은 바탕), 편람 도우미 버튼 켬/끔. 이 기기에만 저장됩니다.</li>
+            <li><b>참고자료 다운로드 권한</b>: 비밀번호를 넣으면 참고자료를 받을 수 있습니다. 창을 닫으면 다시 잠깁니다.</li>
+            <li>맨 아래에 <b>담당자 연락처</b>가 있습니다.</li>
+          </ul>
+        </div>
+        <figure><img src="img/m-settings.webp" width="780" height="1687" loading="lazy" alt="설정 창: 발행 기관, 기준 편람, 원문 버튼, 내 기기 설정"><figcaption>설정 창</figcaption></figure>
+      </article>
+    </section>
+
+    <section class="g-sec" id="source">
+      <div class="g-num">05</div>
+      <h2>다른 대학에서 소스 받아 쓰기</h2>
+      <p class="g-lead">이 웹페이지의 소스를 공개합니다. 각 대학 담당자가 받아서 우리 대학 정보와 필요한 내용을 더해 쓸 수 있습니다. 설치나 빌드 과정 없이 파일만 올리면 동작합니다.</p>
+      <div class="g-dl">
+        <div>
+          <b>전공심화 편람 웹페이지 소스 묶음</b>
+          <p>ZIP · 약 16MB · 편람 사이트(advanced) + 공통 부품(shared) + 처음읽어주세요.md · LICENSE</p>
+        </div>
+        <div class="g-btns">
+          <a class="g-btn primary" href="download/handbook-advanced-source.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>소스 내려받기</a>
+          <a class="g-btn ghost" href="https://github.com/nightbird91/CCU-Jung/tree/main/advanced" target="_blank" rel="noopener noreferrer">GitHub에서 보기</a>
+        </div>
+      </div>
+      <div class="g-lic">
+        <b>이용 조건</b>
+        <p><b>소스 코드</b>(화면·기능)는 <a href="https://github.com/nightbird91/CCU-Jung/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>입니다. 출처(충청대학교 교수학습지원실)를 남기면 자유롭게 고쳐 쓰고 배포할 수 있습니다.</p>
+        <p><b>편람 원문 내용</b>과 쪽 이미지·PDF, 발행 기관 로고는 한국전문대학교육협의회 저작물이라 이 조건에서 제외됩니다. 발행 기관 표시를 유지해 주세요.</p>
+      </div>
+      <div class="g-card">
+        <h3 style="margin-top:0">고쳐 쓰는 순서</h3>
+        <ol class="g-steps">
+          <li><b>압축 풀기</b> · <code>advanced</code>와 <code>shared</code> 두 폴더를 같은 위치에 나란히 둡니다. 편람 화면이 공통 부품을 <code>../shared/</code>에서 읽기 때문입니다.</li>
+          <li><b>내 컴퓨터에서 열어 보기</b> · 풀어 둔 폴더에서 명령 창을 열고 <code>python -m http.server</code>를 실행한 뒤 <code>http://localhost:8000/advanced/</code>를 엽니다. index.html을 더블클릭하면 편람 데이터를 불러오지 못합니다.</li>
+          <li><b>우리 대학 정보로 바꾸기</b> · <code>site.config.json</code>에서 제목·공개 주소·저장소 이름과 <code>contact</code>의 대학명·부서·전화·메일을 고칩니다. 편람 설정창과 이 사용법 페이지의 연락처·제작 기관이 모두 여기서 나옵니다. 공개한 뒤에는 설정 › 관리자 설정 › 담당자 연락처에서 고쳐 저장하면 GitHub에 바로 반영됩니다. QR 그림은 <code>guide/img/qr.png</code>를 바꿉니다. 색은 <code>shared/style.css</code> 맨 위 디자인 토큰에서 바꿉니다.</li>
+          <li><b>내용 더하기</b> · 편람 내용은 <code>data/manual.json</code> 한 파일에 있습니다. 진단 방향·진단요소·증빙자료·작성자료·척도를 고치거나 더하면 화면, 검색, 편람 도우미에 함께 반영됩니다.</li>
+          <li><b>인터넷에 공개하기</b> · GitHub에 새 저장소를 만들어 두 폴더를 올리고, <span class="k">Settings</span> › <span class="k">Pages</span>에서 브랜치 <code>main</code> / <code>/ (root)</code>를 고릅니다. 1~2분 뒤 <code>https://계정.github.io/저장소/advanced/</code>로 열립니다(무료).</li>
+          <li><b>참고자료 잠금(선택)</b> · 묶음의 참고자료 목록은 비어 있습니다. 공개한 사이트의 설정 › 관리자 설정에 내 저장소용 GitHub 토큰을 넣고 비밀번호를 새로 정한 뒤 자료를 올립니다.</li>
+        </ol>
+      </div>
+      <p class="g-note"><b>알아 두실 점</b> · 정확한 내용은 편람 원문을 기준으로 안내해 주세요. 자세한 설명은 묶음 안의 <code>처음읽어주세요.md</code>와 <code>advanced/HANDOFF.md</code>(디자인·개발 명세서)에 있습니다.</p>
+    </section>
+
+    <section class="g-sec g-faq" id="faq">
+      <div class="g-num">06</div>
+      <h2>자주 묻는 질문</h2>
+      <p class="g-lead">더 궁금한 점은 담당자에게 연락해 주세요.</p>
+      <details><summary>웹페이지 내용과 편람 원문이 다르면 어느 쪽을 따르나요?</summary><p>편람 원문이 기준입니다. 이 웹페이지는 열람을 돕기 위한 정리본이므로, 중요한 판단은 각 화면의 원문 쪽 버튼이나 '전체 편람 받기'로 원문을 확인해 주세요.</p></details>
+      <details><summary>앱을 설치해야 하나요?</summary><p>아니요. 주소만 열면 됩니다. 자주 쓴다면 02. 시작하기의 방법으로 홈 화면에 추가해 두면 앱처럼 바로 열립니다.</p></details>
+      <details><summary>원문 쪽 글씨가 너무 작아요.</summary><p>두 손가락으로 벌리거나 그림을 두 번 누르면 커집니다(최대 400%). 오른쪽 아래 + 버튼도 쓸 수 있습니다.</p></details>
+      <details><summary>화면이 갑자기 어두워졌어요(또는 밝게 바꾸고 싶어요).</summary><p>기본값은 휴대폰의 밝기 설정을 따릅니다. 설정 › 내 기기 설정 › 화면 바탕에서 흰 바탕이나 검은 바탕으로 고정할 수 있습니다.</p></details>
+      <details><summary>참고자료 비밀번호는 어디서 받나요?</summary><p>참고자료는 교내 담당자에게만 열려 있습니다. 설정 창 아래의 담당자 연락처로 문의해 주세요.</p></details>
+      <details><summary>편람 도우미는 AI가 답을 만들어 주나요?</summary><p>아니요. 편람에서 질문과 관련된 대목을 찾아 원문 그대로 보여 주는 검색형 도우미입니다. 따라서 편람에 없는 내용은 답하지 않습니다.</p></details>
+      <details><summary>우리 대학에서도 이 웹페이지를 쓸 수 있나요?</summary><p>네. 05. 소스 받아 쓰기에서 소스 묶음을 내려받아 우리 대학 정보와 필요한 내용을 더해 쓰시면 됩니다. GitHub Pages로 무료 공개할 수 있습니다.</p></details>
+      <details><summary>잘못된 내용을 발견했어요.</summary><p>담당자 연락처(<span data-c="phone">043-230-2122</span>)로 알려 주시면 확인 후 고치겠습니다.</p></details>
+    </section>
+
+    <section class="g-cta">
+      <h2>이제 편람을 열어 볼까요?</h2>
+      <p>지표체계에서 시작해 궁금한 지표를 눌러 보세요.</p>
+      <div class="g-btns">
+        <a class="g-btn primary" href="../">편람 열기</a>
+        <a class="g-btn ghost" href="../#/search">바로 검색하기</a>
+      </div>
+    </section>
+
+    <p class="g-foot"><span data-c="maker">충청대학교 교수학습지원실</span> · 담당자 <a data-c="tel" href="tel:043-230-2122">043-230-2122</a><span data-c="email"></span><br>이 웹페이지는 열람 편의를 위한 정리본이며, 정확한 내용은 편람 원문을 확인하세요.</p>
+  </main>
+  <script>
+    /* 연락처·제작 기관·주소는 ../site.config.json 에서 읽어 채웁니다(못 읽으면 위 기본값 그대로). */
+    fetch('../site.config.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+      if (!c) return;
+      var k = c.contact || {}, set = function (n, f) { document.querySelectorAll('[data-c="' + n + '"]').forEach(f); };
+      if (k.phone) {
+        set('phone', function (e) { e.textContent = k.phone; });
+        set('tel', function (e) { e.textContent = k.phone; e.href = 'tel:' + k.phone.replace(/[^0-9+]/g, ''); });
+      }
+      var maker = [k.org, k.dept].filter(Boolean).join(' ');
+      if (maker) set('maker', function (e) { e.textContent = maker; });
+      if (k.email) set('email', function (e) { e.textContent = ' · ' + k.email; });
+      if (c.siteUrl) set('url', function (e) { e.href = c.siteUrl; e.textContent = c.siteUrl.replace(/^https?:\/\//, ''); });
+    }).catch(function () {});
+  </script>
+</body>
+</html>

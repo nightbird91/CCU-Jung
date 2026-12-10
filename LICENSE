@@ -1,0 +1,38 @@
+이용 조건 (License)
+
+이 저장소의 편람 웹페이지 소스는 각 대학 담당자가 받아서 고쳐 쓸 수 있도록 공개합니다.
+
+1. 소스 코드 — MIT License (출처 표시 후 자유 이용)
+   화면과 기능을 이루는 코드(HTML·CSS·JavaScript, 설정 파일, 만들기 스크립트)는 아래 MIT License를 따릅니다.
+   출처(아래 저작권 표시)를 남기면 누구나 복사·수정·배포·상업적 이용을 할 수 있습니다.
+
+2. 편람 원문 내용 — 이 조건에서 제외
+   각 사이트의 data/·docs/ 폴더에 담긴 편람·설명회 자료·백문백답 등 원문 내용과 그 쪽 이미지·PDF,
+   발행 기관 로고는 한국전문대학교육협의회(고등직업교육평가인증원 포함)의 저작물이며 MIT License가 적용되지 않습니다.
+   이용할 때는 발행 기관 표시를 유지하고, 해당 기관의 이용 조건을 따라 주세요.
+
+3. 대학 로고 — 각 대학의 상징물이므로 이 조건에서 제외합니다.
+
+------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 충청대학교 교수학습지원실 (Chungcheong University, Center for Teaching and Learning)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

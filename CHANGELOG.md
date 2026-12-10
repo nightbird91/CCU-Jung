@@ -6,6 +6,10 @@
 ## 2026-12-10
 
 - [공통] **담당자 연락처를 `site.config.json` 한 곳에서 관리하고, 관리자 설정에서 고칠 수 있게 함**: 각 사이트 `site.config.json`에 `contact`(대학명 org·부서 dept·전화 phone·메일 email) 추가. 설정창 '담당자 연락처'(전화·메일 링크, 메일은 비우면 안 보임)와 맨 아래 '웹페이지'(대학명 부서)를 이 값으로 그림(`shared/core.js` HBCore.contact·applyContact). 내부용은 `contact`가 없어 보급용 `accreditation/site.config.json` 연락처를 함께 씀. 설정 → 관리자 설정(GitHub 토큰이 저장된 기기)에 '담당자 연락처' 입력 칸 4개와 '연락처 저장' 버튼: 누르면 저장소의 그 `site.config.json` contact 만 바꿔 커밋('설정: 담당자 연락처 변경') → 1~2분 뒤 모든 이용자에게 반영. 번호 옆 설정 버튼은 두지 않음. `site.config.json`은 관리자 저장과 같은 2칸 들여쓰기 형식으로 정리.
+- [전공심화] **웹페이지 사용법 안내 페이지 추가**(`advanced/guide/`, 주소 …/advanced/guide/): 01 할 수 있는 일 · 02 시작하기(QR·홈 화면에 추가) · 03 화면 구성 · 04 사용 설명서(지표체계·목차·진단지표·원문 쪽 보기·점수 계산기·검색·편람 도우미·기본계획·설정, 실제 화면 그림 8장) · 05 자주 묻는 질문. 공통 `shared/style.css` 토큰을 그대로 써서 흰/검은 바탕 모두 지원. 편람 설정창(전체 편람 받기 묶음 아래)과 목차 아래 메뉴에 '웹페이지 사용법' 링크 추가. 미리보기 빌드 `site-tools/build_guide_artifact.py`.
+- [전공심화] 사용법 페이지에 **05 다른 대학에서 소스 받아 쓰기** 추가: 소스 묶음 내려받기(`advanced/guide/download/handbook-advanced-source.zip`, 약 16MB, advanced + shared 공통 부품 4개 + 처음읽어주세요.md), GitHub 폴더 링크, 고쳐 쓰는 6단계, 편람 원문 저작권 안내. 묶음에서 참고자료 암호 파일(`refs/`)·AI Worker·다른 사이트 폴더는 빼고 `refs.json`은 빈 상태로 넣음. 생성 `site-tools/build_source_zip.py`(안내문 원본 `site-tools/source_START.md`). 자주 묻는 질문은 06으로.
+- [전공심화] 사용법 페이지 연락처·제작 기관·편람 주소를 `../site.config.json`(`contact`, `siteUrl`)에서 읽어 채움(못 읽으면 기본값). 05절·처음읽어주세요.md 의 '우리 대학 정보로 바꾸기'를 `site.config.json` 의 `contact` 기준으로 고치고, 운영 중에는 관리자 설정 → 담당자 연락처에서 고쳐 저장하면 GitHub에 바로 반영된다고 안내. 소스 묶음 다시 만듦.
+- [공통] 저장소 루트에 **이용 조건(LICENSE)** 추가(사용자 결정): 소스 코드(HTML·CSS·JS·설정·스크립트)는 MIT License(출처 표시 후 자유 이용), 편람·설명회·백문백답 원문 내용과 쪽 이미지·PDF(data/·docs/)·발행 기관 로고는 한국전문대학교육협의회 저작물로 제외, 대학 로고도 제외. 사용법 05절·소스 묶음의 처음읽어주세요.md 맨 위에도 같은 안내, 묶음에 LICENSE 포함.
 
 ## 2026-12-05
 
