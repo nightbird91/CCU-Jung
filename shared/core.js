@@ -24,6 +24,38 @@
   })();
   C.feature = function (name) { return !!(C.site.features && C.site.features[name]); };
 
+  /* ---------- 담당자 연락처 (site.config.json 의 contact) ----------
+     contact: { org: 대학명, dept: 부서, phone: 전화, email: 메일(비우면 안 보임) }
+     설정창 '담당자 연락처'와 '웹페이지'(제작 기관) 줄을 이 값으로 그립니다. 다른 대학은 이 값만 고치면 됩니다.
+     사이트 설정에 contact 가 없고 dataRoot 가 있으면(내부용) 그 폴더의 site.config.json 연락처를 함께 씁니다.
+     관리자 설정에서 고치면 GitHub 의 그 site.config.json 이 바뀌어 모든 이용자에게 반영됩니다(C.refs 안). */
+  var PHONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+  var MAIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+  C.contactShared = false;   // true: 다른 사이트(dataRoot)의 연락처를 함께 씀
+  C.contact = C.ready.then(function (s) {
+    if (s.contact) return s.contact;
+    if (!s.dataRoot) return null;
+    var inl = document.querySelector('script[type="application/json"][data-src="' + s.dataRoot + 'site.config.json"]');
+    var p = inl ? Promise.resolve(JSON.parse(inl.textContent)) :
+      fetch(s.dataRoot + 'site.config.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    return p.then(function (o) { C.contactShared = !!o.contact; return o.contact || null; }, function () { return null; });
+  }).then(function (ct) { if (ct) C.applyContact(ct); return ct; });
+  C.applyContact = function (ct) {
+    C.site.contactNow = ct;
+    var box = document.querySelector('.settings-contact');
+    if (box) {
+      var h = '<span>담당자 연락처</span>';
+      if (ct.phone) h += '<a href="tel:' + esc(String(ct.phone).replace(/[^0-9+]/g, '')) + '">' + PHONE_SVG + esc(ct.phone) + '</a>';
+      if (ct.email) h += '<a class="ct-mail" href="mailto:' + esc(ct.email) + '">' + MAIL_SVG + esc(ct.email) + '</a>';
+      box.innerHTML = h; box.hidden = !ct.phone && !ct.email;
+    }
+    var mk = document.querySelector('.settings-maker b'), who = [ct.org, ct.dept].filter(Boolean).join(' ');
+    if (mk && who) {
+      Array.prototype.slice.call(mk.childNodes).forEach(function (n) { if (n.nodeName !== 'IMG') mk.removeChild(n); });
+      mk.appendChild(document.createTextNode(who));
+    }
+  };
+
   /* ---------- 글자·표시 도우미 ---------- */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -358,6 +390,61 @@
       }).catch(function (err) { msg('adminMsg', err.message || '저장하지 못했습니다.', true); })
         .then(function () { busy = false; });
     });
+
+    /* 관리자: 담당자 연락처 고치기 → GitHub 의 site.config.json(GH_BASE 폴더) contact 를 바꿔 커밋 */
+    (function () {
+      var $pf = document.getElementById('pwForm');
+      if (!$pf || document.getElementById('ctForm')) return;
+      var f = document.createElement('form');
+      f.className = 'admin-pw admin-contact'; f.id = 'ctForm'; f.setAttribute('autocomplete', 'off'); f.hidden = true;
+      function row(id, label, hint, type, ph) {
+        return '<label class="admin-field"><span>' + label + (hint ? ' <small>' + hint + '</small>' : '') + '</span>' +
+          '<input type="' + type + '" id="' + id + '" class="lock-input" maxlength="60" spellcheck="false" placeholder="' + ph + '"></label>';
+      }
+      f.innerHTML = '<b>담당자 연락처</b>' +
+        '<p class="admin-help" id="ctHelp">저장하면 이 편람을 여는 모든 이용자에게 반영됩니다(1~2분).</p>' +
+        row('ctOrg', '대학명', '', 'text', '예: ○○대학교') +
+        row('ctDept', '부서', '', 'text', '예: 교수학습지원실') +
+        row('ctPhone', '전화번호', '', 'tel', '예: 043-000-0000') +
+        row('ctEmail', '메일', '비워 두면 표시하지 않음', 'email', '예: office@example.ac.kr') +
+        '<button type="submit" class="lock-btn">연락처 저장</button>' +
+        '<p class="lock-msg" id="ctMsg" role="status" aria-live="polite"></p>';
+      $pf.parentNode.insertBefore(f, $pf.nextSibling);
+      var keys = ['org', 'dept', 'phone', 'email'], ids = ['ctOrg', 'ctDept', 'ctPhone', 'ctEmail'], saving = false;
+      function fill() {
+        if (saving) return;
+        var ct = C.site.contactNow || {};
+        ids.forEach(function (id, i) { document.getElementById(id).value = ct[keys[i]] || ''; });
+        if (C.contactShared) document.getElementById('ctHelp').textContent = '보급용 편람의 연락처를 함께 씁니다. 저장하면 보급용·내부용을 여는 모든 이용자에게 반영됩니다(1~2분).';
+      }
+      function sync() { f.hidden = !ghToken(); fill(); }
+      C.contact.then(sync, sync);
+      document.getElementById('adminBox').addEventListener('toggle', function () { if (this.open) sync(); });
+      document.getElementById('ghSave').addEventListener('click', function () { setTimeout(sync, 1500); });
+      document.getElementById('ghClear').addEventListener('click', sync);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (saving) return;
+        var ct = {};
+        ids.forEach(function (id, i) { ct[keys[i]] = document.getElementById(id).value.replace(/\s+/g, ' ').trim(); });
+        if (!ct.org) { msg('ctMsg', '대학명을 적어 주세요.', true); return; }
+        if (!ct.phone && !ct.email) { msg('ctMsg', '전화번호나 메일 중 하나는 적어 주세요.', true); return; }
+        if (ct.phone && !/^[0-9+()\- ]{7,20}$/.test(ct.phone)) { msg('ctMsg', '전화번호는 숫자와 - 로만 적어 주세요. (예: 043-000-0000)', true); return; }
+        if (ct.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ct.email)) { msg('ctMsg', '메일 주소 형식이 맞지 않습니다.', true); return; }
+        saving = true; msg('ctMsg', '저장소의 설정 파일을 불러오는 중…');
+        gh('GET', 'site.config.json', null, true).then(function (b) {
+          if (!b) throw new Error('저장소에서 ' + GH_BASE + 'site.config.json 을 찾지 못했습니다.');
+          var conf = JSON.parse(dec.decode(b));
+          conf.contact = ct;
+          msg('ctMsg', '저장 중…');
+          return ghPut('site.config.json', enc.encode(JSON.stringify(conf, null, 2) + '\n'), '설정: 담당자 연락처 변경');
+        }).then(function () {
+          C.applyContact(ct);
+          msg('ctMsg', '연락처를 저장했습니다. 모든 이용자에게 반영되기까지 1~2분 걸립니다.');
+        }).catch(function (err) { msg('ctMsg', err.message || '저장하지 못했습니다.', true); })
+          .then(function () { saving = false; });
+      });
+    })();
 
     syncLock();
 

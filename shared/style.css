@@ -267,6 +267,8 @@ input[type="search"]::-ms-clear { display: none; width: 0; height: 0; }
 .settings-contact a { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 32px; font-size: var(--fs-base); font-weight: 700; color: var(--action); text-decoration: none; font-variant-numeric: tabular-nums; }
 .settings-contact a svg { width: 16px; height: 16px; flex: none; }
 .settings-contact a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.settings-contact[hidden] { display: none; }
+.settings-contact a.ct-mail { font-size: var(--fs-sm); word-break: break-all; }
 .settings-maker { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--pop-line); }
 .settings-maker span { font-size: var(--fs-xs); color: var(--text-3); font-weight: 600; }
 .settings-maker b { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); }

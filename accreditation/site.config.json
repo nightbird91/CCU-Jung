@@ -1,10 +1,20 @@
 {
-  "_설명": "사이트 설정. 공통 엔진(../shared/)이 읽습니다. 기능은 features 에서 true/false 로 켜고 끕니다.",
+  "_설명": "사이트 설정. 공통 엔진(../shared/)이 읽습니다. 기능은 features 에서 true/false 로 켜고 끕니다. contact(대학명·부서·전화·메일)는 설정창의 담당자 연락처·제작 기관에 표시되며, 관리자 설정에서도 고칠 수 있습니다.",
   "id": "accreditation",
   "title": "전문대학 기관평가인증 편람",
   "siteUrl": "https://nightbird91.github.io/CCU-Jung/accreditation/",
+  "contact": {
+    "org": "충청대학교",
+    "dept": "교수학습지원실",
+    "phone": "043-230-2133",
+    "email": ""
+  },
   "dataRoot": "",
-  "github": { "repo": "nightbird91/CCU-Jung", "base": "accreditation/", "branch": "main" },
+  "github": {
+    "repo": "nightbird91/CCU-Jung",
+    "base": "accreditation/",
+    "branch": "main"
+  },
   "features": {
     "helper": true,
     "aiChat": false
@@ -12,6 +22,10 @@
   "helper": {
     "name": "편람 도우미",
     "intro": "궁금한 내용을 적으면 편람과 백문백답에서 관련 대목을 찾아 원문 그대로 보여 드립니다.",
-    "examples": ["대학 사명과 교육목표 공표", "교원 확보율 기준", "사후점검 대상"]
+    "examples": [
+      "대학 사명과 교육목표 공표",
+      "교원 확보율 기준",
+      "사후점검 대상"
+    ]
   }
 }

@@ -16,7 +16,7 @@
    - `helper.js` · `helper.css` 편람 도우미(오른쪽 아래 버튼): 검색형 + (켜면) AI 답변
    - `ai-worker/` AI 답변용 Cloudflare Worker 코드와 설치 안내(관리자가 Cloudflare에 올림)
 2. **데이터 (각 사이트 `data/`)** — 편람 내용만. 수정은 해당 사이트 이름표 스레드([전공심화]/[인증])에서.
-3. **사이트 설정 (각 사이트 `site.config.json`)** — 제목, 사이트 주소, 데이터 폴더, GitHub 위치, 기능 켜기/끄기.
+3. **사이트 설정 (각 사이트 `site.config.json`)** — 제목, 사이트 주소, 담당자 연락처, 데이터 폴더, GitHub 위치, 기능 켜기/끄기.
 
 각 사이트의 `assets/app.js` 는 그 사이트만의 화면(목차·지표/평가요소 화면·계산기 등)을 그리고, 편람 도우미가 찾아볼 문서 목록을 `HBCore.corpus()` 로 넘깁니다.
 
@@ -26,6 +26,16 @@
 <link href="../shared/style.css"> <link href="../shared/helper.css"> (+ 사이트 전용 css)
 <script src="../shared/core.js">  →  <script src="../shared/helper.js">  →  (내부용: assets/internal.js)  →  assets/app.js
 ```
+
+## 담당자 연락처 (`site.config.json` 의 `contact`)
+
+```json
+"contact": { "org": "충청대학교", "dept": "교수학습지원실", "phone": "043-230-2122", "email": "" }
+```
+
+설정창의 '담당자 연락처'(전화·메일)와 맨 아래 '웹페이지'(대학명 부서)가 이 값으로 표시됩니다. 메일은 비워 두면 보이지 않습니다.
+다른 대학은 이 값만 고치면 됩니다. 운영 중에는 설정 → 관리자 설정(GitHub 토큰 저장 기기)의 '담당자 연락처'에서 고쳐 저장하면 저장소의 이 파일이 바뀌어 1~2분 뒤 모든 이용자에게 반영됩니다.
+내부용(`accreditation-internal/`)은 `contact`를 두지 않고 보급용(`dataRoot`) 설정의 연락처를 함께 씁니다.
 
 ## 기능 켜기/끄기 (`site.config.json` 의 `features`)
 
