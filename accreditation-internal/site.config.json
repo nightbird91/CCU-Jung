@@ -1,13 +1,20 @@
 {
-  "_설명": "사이트 설정(내부용). 편람·백문백답 데이터와 문서는 보급용 폴더(dataRoot)의 것을 그대로 씁니다. 내용을 두 번 고칠 필요가 없습니다. 담당자 연락처(contact)도 보급용 site.config.json 의 것을 함께 씁니다.",
+  "_설명": "사이트 설정(내부용). 편람·백문백답 데이터와 문서는 보급용 폴더(dataRoot)의 것을 그대로 씁니다. 내용을 두 번 고칠 필요가 없습니다. 담당자 연락처(contact)는 내부용 것을 따로 둡니다(github.siteBase = 관리자 설정에서 연락처를 저장할 폴더).",
   "id": "accreditation-internal",
   "title": "전문대학 기관평가인증 편람 (내부용)",
   "siteUrl": "https://nightbird91.github.io/CCU-Jung/accreditation-internal/",
+  "contact": {
+    "org": "충청대학교",
+    "dept": "교수학습지원실",
+    "phone": "043-230-2133",
+    "email": ""
+  },
   "dataRoot": "../accreditation/",
   "github": {
     "repo": "nightbird91/CCU-Jung",
     "base": "accreditation/",
-    "branch": "main"
+    "branch": "main",
+    "siteBase": "accreditation-internal/"
   },
   "features": {
     "helper": true,

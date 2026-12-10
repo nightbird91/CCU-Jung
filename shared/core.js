@@ -274,7 +274,7 @@
     function gh(method, path, body, raw) {
       var t = ghToken();
       if (!t) return Promise.reject(new Error('관리자 설정에서 GitHub 토큰을 먼저 저장해 주세요.'));
-      var url = 'https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_BASE + path + (method === 'GET' ? '?ref=' + GH_BRANCH + '&t=' + Date.now() : '');
+      var url = 'https://api.github.com/repos/' + GH_REPO + '/contents/' + (path.charAt(0) === '/' ? path.slice(1) : GH_BASE + path) + (method === 'GET' ? '?ref=' + GH_BRANCH + '&t=' + Date.now() : '');
       return fetch(url, {
         method: method, cache: 'no-store',
         headers: { Authorization: 'Bearer ' + t, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json' },
@@ -432,12 +432,14 @@
         if (ct.phone && !/^[0-9+()\- ]{7,20}$/.test(ct.phone)) { msg('ctMsg', '전화번호는 숫자와 - 로만 적어 주세요. (예: 043-000-0000)', true); return; }
         if (ct.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ct.email)) { msg('ctMsg', '메일 주소 형식이 맞지 않습니다.', true); return; }
         saving = true; msg('ctMsg', '저장소의 설정 파일을 불러오는 중…');
-        gh('GET', 'site.config.json', null, true).then(function (b) {
-          if (!b) throw new Error('저장소에서 ' + GH_BASE + 'site.config.json 을 찾지 못했습니다.');
+        // 연락처를 저장할 설정 파일: 다른 사이트 연락처를 함께 쓰면 그 사이트(GH_BASE), 아니면 이 사이트 폴더(github.siteBase, 없으면 GH_BASE)
+        var cfPath = '/' + ((C.contactShared ? '' : (C.site.github || {}).siteBase) || GH_BASE) + 'site.config.json';
+        gh('GET', cfPath, null, true).then(function (b) {
+          if (!b) throw new Error('저장소에서 ' + cfPath.slice(1) + ' 을 찾지 못했습니다.');
           var conf = JSON.parse(dec.decode(b));
           conf.contact = ct;
           msg('ctMsg', '저장 중…');
-          return ghPut('site.config.json', enc.encode(JSON.stringify(conf, null, 2) + '\n'), '설정: 담당자 연락처 변경');
+          return ghPut(cfPath, enc.encode(JSON.stringify(conf, null, 2) + '\n'), '설정: 담당자 연락처 변경');
         }).then(function () {
           C.applyContact(ct);
           msg('ctMsg', '연락처를 저장했습니다. 모든 이용자에게 반영되기까지 1~2분 걸립니다.');
