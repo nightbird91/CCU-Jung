@@ -274,6 +274,14 @@ input[type="search"]::-ms-clear { display: none; width: 0; height: 0; }
 .settings-maker b { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); }
 .settings-maker img { width: 20px; height: 20px; object-fit: contain; flex: none; }
 
+/* 이용 시 유의사항(면책 안내): 설정창 맨 아래 경고 상자 — 전공심화·인증 보급용만(내부용 없음) */
+.settings-notice { margin-top: var(--sp-3); padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--quant) 45%, transparent); border-left-width: 4px; border-radius: var(--r-xs); background: var(--quant-soft); color: var(--text); font-size: var(--fs-xs); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.settings-notice b { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: var(--fs-sm); color: var(--quant); }
+.settings-notice b svg { width: 16px; height: 16px; flex: none; }
+.settings-notice p { margin: 4px 0 0; }
+.settings-notice strong { color: var(--quant); }
+.settings-notice .notice-cur em { font-style: normal; font-weight: 700; }
+
 /* 휴대폰·태블릿: 글자 없는 둥근 아이콘 (보이는 원 34px, 터치 범위 44px) */
 @media (max-width: 999px) {
   #menuBtn, #settingsBtn { width: var(--hero-btn); height: var(--hero-btn); padding: 0; justify-content: center; border-radius: 50%; }

@@ -100,6 +100,17 @@
   document.addEventListener('click', function (e) { if (!$sPanel.hidden && !$sPanel.contains(e.target)) setSettings(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setSettings(false); });
 
+  /* 이용 시 유의사항 상자(#noticeBox, 보급용 두 사이트에만 있음): 지금 고른 기준 편람 이름을 보여 줌 */
+  function showCurHb() {
+    var el = document.querySelector('[data-hb-cur]'), sel = document.getElementById('hbSelect');
+    if (el && sel && sel.selectedIndex >= 0) el.textContent = sel.options[sel.selectedIndex].text;
+  }
+  if (document.querySelector('[data-hb-cur]')) {
+    $sBtn.addEventListener('click', showCurHb);
+    var $hbSel = document.getElementById('hbSelect');
+    if ($hbSel) { $hbSel.addEventListener('change', showCurHb); new MutationObserver(showCurHb).observe($hbSel, { childList: true }); }
+  }
+
   function makeZoomable(scroller, ctl, base, apply, topOf) {
     var ZMIN = 1, ZMAX = 4, z = 1, out = ctl.querySelector('output');
     function show() {
